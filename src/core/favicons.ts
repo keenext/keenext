@@ -33,6 +33,8 @@ export function iconFor(db: Kdbx, data: Uint8Array): IconBytes {
 /** Stores the icon in the database unless it is already there. */
 export function storeIcon(db: Kdbx, icon: IconBytes): void {
 	if (!db.meta.customIcons.has(icon.id)) {
-		db.meta.customIcons.set(icon.id, { data: icon.data.slice().buffer, lastModified: new Date() })
+		// Icon times exist from KDBX 4.1 on; one set in an older file would make the next save raise it to 4.1.
+		const lastModified = db.versionIsAtLeast(4, 1) ? new Date() : undefined
+		db.meta.customIcons.set(icon.id, { data: icon.data.slice().buffer, lastModified })
 	}
 }

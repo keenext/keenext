@@ -120,6 +120,9 @@
 			<NcCheckboxRadioSwitch v-model="draft.excludeFromReports" type="switch">
 				{{ t('keenext', 'Exclude from the health check') }}
 			</NcCheckboxRadioSwitch>
+			<p v-if="draft.excludeFromReports && (view?.db.versionMajor ?? 4) < 4" class="entry-editor__hint">
+				{{ t('keenext', 'Saves this KDBX 3 database as KDBX 4.1. Apps that only read KDBX 3 cannot open it then.') }}
+			</p>
 		</FormSection>
 
 		<FormSection framed>
@@ -506,6 +509,11 @@ function save(): void {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px 24px;
+}
+
+.entry-editor__hint {
+	color: var(--color-text-maxcontrast);
+	font-size: 0.9em;
 }
 
 .entry-editor__color {

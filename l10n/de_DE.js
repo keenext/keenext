@@ -225,6 +225,7 @@ OC.L10N.register(
 		"Save automatically after every change": "Nach jeder Änderung automatisch speichern",
 		"Save database": "Datenbank speichern",
 		"Saved by KeePassXC. It is kept as it is; signing in with it needs KeePassXC and its browser extension.": "Von KeePassXC gespeichert. Er bleibt unverändert erhalten; zum Anmelden damit benötigen Sie KeePassXC und dessen Browser-Erweiterung.",
+		"Saves this KDBX 3 database as KDBX 4.1. Apps that only read KDBX 3 cannot open it then.": "Speichert diese KDBX-3-Datenbank als KDBX 4.1. Apps, die nur KDBX 3 lesen, können sie danach nicht mehr öffnen.",
 		"Saving": "Speichern",
 		"Saving…": "Wird gespeichert …",
 		"Scan with an authenticator app to add this account. Anyone who sees this code can generate your one-time codes.": "Scannen Sie ihn mit einer Authenticator-App, um dieses Konto hinzuzufügen. Wer diesen Code sieht, kann Ihre Einmalcodes erzeugen.",
