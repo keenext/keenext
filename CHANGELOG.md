@@ -7,7 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - The entry list can be sorted by title, username, URL, creation or modification date or expiry, in either direction, and its second line shows the username, the URL, the modification date or nothing. The choice is kept per browser.
 - Search: `_Name:` looks in the additional attribute "Name" (`_"Two words":` for names with spaces), a leading `*` makes a term a regular expression, and `is:weak`, `is:expiring`, `has:totp`, `has:attachment`, `has:tag`, `has:url`, `has:notes` and `has:passkey` filter the list.
 - Entries get a text and a background color in the editor, shown as a marker in the list.
-- Entries can be excluded from the health check in the editor. KeePassXC's older way of marking them is recognised too.
+- Entries can be excluded from the health check in the editor. KeePassXC's older way of marking them is recognised too. Only KDBX 4.1 stores this, so a KDBX 3.1 or 4.0 database is saved as 4.1 then; the editor says so.
 - Pictures of your own can be used as icons for entries and groups; they are scaled down and stored as PNG.
 - Images and text files attached to an entry can be previewed.
 - Passkeys saved by KeePassXC are shown with their website and username and kept unchanged.
@@ -24,6 +24,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - A history version deleted (or a history limit changed) while a save was running stays that way when changes made elsewhere are merged in afterwards.
 - An import that fails half way leaves nothing behind. Before, the new group stayed with the entries read so far and was saved with the next change.
 - CSV files with values in a column that has no header import again ("Invalid custom field name"); those values are skipped.
+- Downloading a favicon or importing a database with custom icons no longer saves a KDBX 3.1 or 4.0 database as KDBX 4.1, which apps that only read the older format cannot open. An import that brings values only 4.1 stores, such as group tags, says that the database is saved as 4.1 now.
 
 ### Security
 - An entry whose field refers to itself several times (`{USERNAME}{USERNAME}…`) no longer freezes the tab when its group is shown. At most 100 placeholders are resolved per field; the rest stay as written. Anyone with write access to a shared database could plant such an entry.

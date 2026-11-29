@@ -4,6 +4,7 @@ import type { TotpAlgorithm, TotpConfig } from './totp.ts'
 
 import { Kdbx as KdbxClass, KdbxCredentials, ProtectedValue } from 'kdbxweb'
 import { attachFile, createEntry, emptyDraft, getField, isInRecycleBin, recycleBin, StandardField } from './entries.ts'
+import { iconForVersion } from './favicons.ts'
 import { base32Decode, buildOtpUri, entryOtpUri, OTP_FIELD } from './totp.ts'
 
 export interface ImportResult {
@@ -777,7 +778,13 @@ export function importDatabase(db: Kdbx, target: KdbxGroup, name: string, source
 	return undoOnFailure(target, () => {
 		const group = db.createGroup(target, name)
 		const counts = { entries: 0, groups: 1 }
+		const icons = new Set(db.meta.customIcons.keys())
 		copyTree(db, source, source.getDefaultGroup(), group, counts)
+		for (const [id, icon] of db.meta.customIcons) {
+			if (!icons.has(id)) {
+				db.meta.customIcons.set(id, iconForVersion(db, icon))
+			}
+		}
 		return { group, ...counts, merged: false }
 	})
 }

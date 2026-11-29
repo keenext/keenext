@@ -108,6 +108,16 @@ export async function unlock(page: Page, password = 'test'): Promise<void> {
 	await page.getByRole('button', { name: 'Unlock', exact: true }).click()
 }
 
+/** Opens the database from Files and unlocks it with the password and a key file seeded into the storage. */
+export async function unlockWithKeyFile(page: Page, name: string, keyFile = 'keepassxc-keyfile.keyx'): Promise<void> {
+	await openInFiles(page, name)
+	await page.getByRole('button', { name: 'Key file from Nextcloud' }).click()
+	const picker = page.getByRole('dialog', { name: 'Choose key file' })
+	await picker.getByText(keyFile).click()
+	await picker.getByRole('button', { name: 'Use as key file' }).click()
+	await unlock(page)
+}
+
 /**
  * Edits a database in the admin's storage with keepassxc-cli, the way a
  * desktop client syncing the file would; the file gets a new ETag.

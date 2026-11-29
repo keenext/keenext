@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { attempt, DIR, fetchFromStorage, keepassxcList, login, navigationActions, openInFiles, seedDatabase, unlock, withArgon2Iterations } from './helpers.ts'
+import { attempt, DIR, fetchFromStorage, keepassxcList, login, navigationActions, openInFiles, seedDatabase, unlock, unlockWithKeyFile, withArgon2Iterations } from './helpers.ts'
 
 test.beforeEach(async ({ page }) => {
 	await login(page)
@@ -21,14 +21,7 @@ test('exports CSV as a download and imports it into another database', async ({ 
 
 	const target = seedDatabase('keepassxc-password-keyfile.kdbx', `e2e-import-${Date.now()}.kdbx`)
 	seedDatabase('keepassxc-keyfile.keyx', 'keepassxc-keyfile.keyx')
-	await page.goto(`/apps/files/files?dir=/${DIR}`)
-	await page.locator(`[data-cy-files-list-row-name="${target}"] [data-cy-files-list-row-name-link]`).click()
-	await page.waitForURL(/\/apps\/keenext\//)
-	await page.getByRole('button', { name: 'Key file from Nextcloud' }).click()
-	const picker = page.getByRole('dialog', { name: 'Choose key file' })
-	await picker.getByText('keepassxc-keyfile.keyx').click()
-	await picker.getByRole('button', { name: 'Use as key file' }).click()
-	await unlock(page)
+	await unlockWithKeyFile(page, target)
 
 	await navigationActions(page, target)
 	await page.getByRole('menuitem', { name: 'Import…' }).click()

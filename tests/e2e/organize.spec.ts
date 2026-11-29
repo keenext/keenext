@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { entryHead } from '../helpers/keepassxc.ts'
 import { attempt, fetchFromStorage, keepassxcExport, keepassxcList, keepassxcTotp, login, navigationActions, openInFiles, seedDatabase, unlock } from './helpers.ts'
 
 test.beforeEach(async ({ page }) => {
@@ -29,8 +30,7 @@ test('moves groups and changes icons in a way KeePassXC reads back', async ({ pa
 
 	// Both changes are autosaved separately; wait until the file has the later one, too.
 	const iconOfHausbank = () => {
-		const xml = keepassxcExport(fetchFromStorage(name))
-		const entry = xml.slice(xml.lastIndexOf('<Entry>', xml.indexOf('<Value>Hausbank</Value>')))
+		const entry = entryHead(keepassxcExport(fetchFromStorage(name)), 'Hausbank')
 		return /^<Entry>\s*<UUID>[^<]+<\/UUID>\s*<IconID>(\d+)<\/IconID>/.exec(entry)?.[1]
 	}
 	await expect.poll(() => attempt(() => iconOfHausbank() ?? ''), { timeout: 20_000 }).toBe('61')

@@ -271,8 +271,18 @@ export function getDatabaseSettings(db: Kdbx): DatabaseSettings {
 		historyMaxSize: db.meta.historyMaxSize ?? 6 * 1024 * 1024,
 		cipher: cipherOf(db),
 		kdf: getKdf(db),
-		version: `${db.versionMajor}.${db.versionMinor}`,
+		version: kdbxVersion(db),
 	}
+}
+
+export function kdbxVersion(db: Kdbx): string {
+	return `${db.versionMajor}.${db.versionMinor}`
+}
+
+/** The next save writes KDBX 4.1 because the database holds values its own version cannot store. */
+export function raisedOnSave(db: Kdbx): boolean {
+	const { major, minor } = db.versionForSave()
+	return major !== db.versionMajor || minor !== db.versionMinor
 }
 
 /**

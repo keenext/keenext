@@ -288,6 +288,12 @@ function writeDraft(db: Kdbx, entry: KdbxEntry, draft: EntryDraft): void {
 		entry.qualityCheck = draft.excludeFromReports ? false : undefined
 		if (!draft.excludeFromReports) {
 			entry.customData?.delete(KNOWN_BAD)
+			// The exclusion was never saved in this version; left in history, it would still raise the file.
+			if (!db.versionIsAtLeast(4, 1)) {
+				for (const state of entry.history) {
+					state.qualityCheck = undefined
+				}
+			}
 		}
 	}
 
