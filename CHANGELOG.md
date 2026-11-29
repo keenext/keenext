@@ -3,6 +3,8 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the versions [Semantic Versioning](https://semver.org/). How a release is made: [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
+
+## 0.3.0 – 2026-11-30
 ### Added
 - The entry list can be sorted by title, username, URL, creation or modification date or expiry, in either direction, and its second line shows the username, the URL, the modification date or nothing. The choice is kept per browser.
 - Search: `_Name:` looks in the additional attribute "Name" (`_"Two words":` for names with spaces), a leading `*` makes a term a regular expression, and `is:weak`, `is:expiring`, `has:totp`, `has:attachment`, `has:tag`, `has:url`, `has:notes` and `has:passkey` filter the list.
@@ -74,4 +76,4 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 
 This is an alpha release. What is missing is listed in [docs/features.md](docs/features.md).
 
-[Unreleased]: https://github.com/keenext/keenext/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/keenext/keenext/compare/v0.3.0...HEAD
