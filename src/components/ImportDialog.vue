@@ -62,7 +62,7 @@ import type { KeyFileChoice } from '@/services/keyFile'
 import type { OpenDatabase } from '@/stores/vault'
 
 import { mdiClose, mdiCloudOutline, mdiFileImportOutline, mdiUpload } from '@mdi/js'
-import { showSuccess } from '@nextcloud/dialogs'
+import { showSuccess, showWarning } from '@nextcloud/dialogs'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
@@ -73,7 +73,7 @@ import IconButton from './IconButton.vue'
 import KeyFileChooser from './KeyFileChooser.vue'
 import PasswordInput from './PasswordInput.vue'
 import { findGroup } from '@/composables/useDatabase'
-import { CostlyKdfError, createCredentials, kdfLimitsAllowing, openDatabase } from '@/core/database'
+import { CostlyKdfError, createCredentials, kdbxVersion, kdfLimitsAllowing, openDatabase, raisedOnSave } from '@/core/database'
 import { isInRecycleBin, recycleBin } from '@/core/entries'
 import { decodeText, importCsv, importDatabase, importJson, loadXmlDatabase, readJsonExport } from '@/core/transfer'
 import { n, t } from '@/l10n'
@@ -180,17 +180,21 @@ async function run(): Promise<boolean> {
 			: format.value === 'xml' ? await loadXmlDatabase(text) : undefined
 		const json = format.value === 'json' ? await readJsonExport(props.database.session!.db, text) : undefined
 		const name = groupName.value
-		const result: ImportResult = vault.change(props.database.id, (db) => {
+		const { result, raisedVersion } = vault.change(props.database.id, (db) => {
 			const target = targetGroup(db)
-			if (other) {
-				return importDatabase(db, target, name, other)
-			}
-			return json ? importJson(db, target, name, json) : importCsv(db, target, name, text)
+			const raisedBefore = raisedOnSave(db)
+			const result: ImportResult = other
+				? importDatabase(db, target, name, other)
+				: json ? importJson(db, target, name, json) : importCsv(db, target, name, text)
+			return { result, raisedVersion: !raisedBefore && raisedOnSave(db) ? kdbxVersion(db) : null }
 		})
 		void vault.selectAsking(props.database.id, { group: result.group.uuid.id, entry: null })
 		showSuccess(result.merged
 			? t('keenext', 'Merged {name} into this database', { name: source.value.name })
 			: n('keenext', 'Imported {count} entry', 'Imported {count} entries', result.entries, { count: result.entries }))
+		if (raisedVersion) {
+			showWarning(t('keenext', 'The import holds values only KDBX 4.1 stores, such as group tags, so this KDBX {version} database is saved as KDBX 4.1. Apps that only read older versions cannot open it then.', { version: raisedVersion }))
+		}
 		emit('close')
 		return true
 	} catch (cause) {

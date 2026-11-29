@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { entryByTitle, newDatabase } from '../helpers/databases.ts'
-import { exportXml, fixture, fixturesDir, hasKeepassxc, keepassxc, writeTemp } from '../helpers/keepassxc.ts'
+import { entryHead, exportXml, fixture, fixturesDir, hasKeepassxc, headerVersion, keepassxc, writeTemp } from '../helpers/keepassxc.ts'
 import { installArgon2 } from '@/core/crypto'
 import { applyDatabaseSettings, createCredentials, getDatabaseSettings, getKdf, openDatabase, saveDatabase } from '@/core/database'
 import { applyDraft, attachFile, createEntry, deleteEntry, draftFromEntry, emptyDraft, getField } from '@/core/entries'
@@ -123,8 +123,7 @@ describe.runIf(hasKeepassxc)('KDBX 4.1 values written here, read by KeePassXC', 
 		createEntry(db, group, { ...emptyDraft(), title: 'Excluded', password: 'pw' }).qualityCheck = false
 		const data = await saveDatabase(db)
 
-		// Header: signature (8 bytes), then minor and major version
-		expect(new DataView(data).getUint16(8, true)).toBe(1)
+		expect(headerVersion(data)).toBe('4.1')
 		const xml = exportXml(writeTemp('kdbx41.kdbx', data), { password })
 		expect(xml).toContain('<Name>Tagged</Name><Notes/><Tags>work, shared</Tags>')
 		expect(xml).toContain('<QualityCheck>False</QualityCheck>')
@@ -138,8 +137,7 @@ describe.runIf(hasKeepassxc)('KDBX 4.1 values written here, read by KeePassXC', 
 		createGroup(db, db.getDefaultGroup(), 'Tagged').tags = ['work']
 		const data = await saveDatabase(db)
 
-		const view = new DataView(data)
-		expect(`${view.getUint16(10, true)}.${view.getUint16(8, true)}`).toBe('4.1')
+		expect(headerVersion(data)).toBe('4.1')
 		const path = writeTemp('upgraded.kdbx', data)
 		expect(keepassxc('db-info', path, auth)).toContain(`AES (${(kdf as { rounds: number }).rounds} `)
 		expect(exportXml(path, auth)).toContain('<Name>Tagged</Name><Notes/><Tags>work</Tags>')
@@ -149,10 +147,6 @@ describe.runIf(hasKeepassxc)('KDBX 4.1 values written here, read by KeePassXC', 
 describe.runIf(hasKeepassxc)('display settings and passkeys written here, read by KeePassXC', () => {
 	const auth = { password, keyFile: keyFilePath }
 	const openKdbx3 = () => openDatabase(fixture('keepassxc-password-keyfile.kdbx'), createCredentials({ password, keyFile: fixture('keepassxc-keyfile.keyx') }))
-	const versionOf = (data: ArrayBuffer) => {
-		const view = new DataView(data)
-		return `${view.getUint16(10, true)}.${view.getUint16(8, true)}`
-	}
 
 	it('keeps KDBX 3.1 with colors and an own icon', async () => {
 		const db = await openKdbx3()
@@ -162,9 +156,9 @@ describe.runIf(hasKeepassxc)('display settings and passkeys written here, read b
 		createEntry(db, db.getDefaultGroup(), { ...emptyDraft(), title: 'Colored', fgColor: '#aa0000', bgColor: '#00bb00', customIcon: icon.id })
 		const data = await saveDatabase(db)
 
-		expect(versionOf(data)).toBe('3.1')
+		expect(headerVersion(data)).toBe('3.1')
 		const xml = exportXml(writeTemp('colors.kdbx', data), auth)
-		const entryXml = xml.slice(xml.lastIndexOf('<Entry>', xml.indexOf('<Value>Colored</Value>')))
+		const entryXml = entryHead(xml, 'Colored')
 		expect(entryXml).toMatch(/<ForegroundColor>#aa0000<\/ForegroundColor>/i)
 		expect(entryXml).toMatch(/<BackgroundColor>#00bb00<\/BackgroundColor>/i)
 		expect(entryXml).toContain(`<CustomIconUUID>${icon.id}</CustomIconUUID>`)
@@ -177,7 +171,7 @@ describe.runIf(hasKeepassxc)('display settings and passkeys written here, read b
 		applyDraft(db, entry, { ...draftFromEntry(entry), excludeFromReports: true })
 		const data = await saveDatabase(db)
 
-		expect(versionOf(data)).toBe('4.1')
+		expect(headerVersion(data)).toBe('4.1')
 		expect(exportXml(writeTemp('excluded.kdbx', data), auth)).toContain('<QualityCheck>False</QualityCheck>')
 	})
 

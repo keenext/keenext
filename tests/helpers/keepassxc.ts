@@ -18,6 +18,21 @@ export function writeTemp(name: string, data: ArrayBuffer | Uint8Array): string 
 	return path
 }
 
+/** "major.minor" from a KDBX file's header: signature (8 bytes), then minor and major version. */
+export function headerVersion(data: ArrayBuffer | Uint8Array): string {
+	const view = data instanceof Uint8Array ? new DataView(data.buffer, data.byteOffset, data.byteLength) : new DataView(data)
+	return `${view.getUint16(10, true)}.${view.getUint16(8, true)}`
+}
+
+/**
+ * The entry titled `title` in a KeePass XML export, from its start up to the title: icon,
+ * colors, tags and times. Its fields and history follow the title and are left out.
+ */
+export function entryHead(xml: string, title: string): string {
+	const titleAt = xml.indexOf(`<Value>${title}</Value>`)
+	return xml.slice(xml.lastIndexOf('<Entry>', titleAt), titleAt)
+}
+
 interface CliAuth {
 	password?: string
 	keyFile?: string

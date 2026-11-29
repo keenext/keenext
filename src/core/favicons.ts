@@ -1,4 +1,4 @@
-import type { Kdbx } from 'kdbxweb'
+import type { Kdbx, KdbxCustomIcon } from 'kdbxweb'
 
 import { KdbxUuid } from 'kdbxweb'
 
@@ -30,11 +30,17 @@ export function iconFor(db: Kdbx, data: Uint8Array): IconBytes {
 	return { id: KdbxUuid.random().id, data }
 }
 
+/**
+ * The icon as `db` keeps it. Icon times exist from KDBX 4.1 on; one in an older file would make
+ * the next save raise it to 4.1, and an icon never changes under its UUID, so the time says nothing.
+ */
+export function iconForVersion(db: Kdbx, icon: KdbxCustomIcon): KdbxCustomIcon {
+	return db.versionIsAtLeast(4, 1) ? icon : { ...icon, lastModified: undefined }
+}
+
 /** Stores the icon in the database unless it is already there. */
 export function storeIcon(db: Kdbx, icon: IconBytes): void {
 	if (!db.meta.customIcons.has(icon.id)) {
-		// Icon times exist from KDBX 4.1 on; one set in an older file would make the next save raise it to 4.1.
-		const lastModified = db.versionIsAtLeast(4, 1) ? new Date() : undefined
-		db.meta.customIcons.set(icon.id, { data: icon.data.slice().buffer, lastModified })
+		db.meta.customIcons.set(icon.id, iconForVersion(db, { data: icon.data.slice().buffer, lastModified: new Date() }))
 	}
 }

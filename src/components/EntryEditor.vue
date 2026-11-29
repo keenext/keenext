@@ -120,8 +120,8 @@
 			<NcCheckboxRadioSwitch v-model="draft.excludeFromReports" type="switch">
 				{{ t('keenext', 'Exclude from the health check') }}
 			</NcCheckboxRadioSwitch>
-			<p v-if="draft.excludeFromReports && (view?.db.versionMajor ?? 4) < 4" class="entry-editor__hint">
-				{{ t('keenext', 'Saves this KDBX 3 database as KDBX 4.1. Apps that only read KDBX 3 cannot open it then.') }}
+			<p v-if="raisedVersion" class="entry-editor__hint">
+				{{ t('keenext', 'Saves this KDBX {version} database as KDBX 4.1. Apps that only read older versions cannot open it then.', { version: raisedVersion }) }}
 			</p>
 		</FormSection>
 
@@ -245,6 +245,7 @@ import TextAreaInput from './TextAreaInput.vue'
 import TextInput from './TextInput.vue'
 import TotpSetupDialog from './TotpSetupDialog.vue'
 import { findEntry, findGroup, useDatabaseView } from '@/composables/useDatabase'
+import { kdbxVersion } from '@/core/database'
 import { applyDraft, attachFile, createEntry, draftFromEntry, draftsEqual, emptyDraft, fieldNameProblems, isPasskeyField } from '@/core/entries'
 import { iconFor, storeIcon } from '@/core/favicons'
 import { OTP_FIELD } from '@/core/totp'
@@ -279,6 +280,12 @@ function initialDraft(): EntryDraft {
 
 const draft = reactive(initialDraft())
 const initial = initialDraft()
+
+/** The database's version when excluding the entry raises it to 4.1, the first to store the exclusion; else null. */
+const raisedVersion = computed(() => {
+	const db = view.value?.db
+	return draft.excludeFromReports && !initial.excludeFromReports && db && !db.versionIsAtLeast(4, 1) ? kdbxVersion(db) : null
+})
 
 const knownTags = computed(() => {
 	const tags = new Set<string>()

@@ -1,8 +1,10 @@
 import { ProtectedValue } from 'kdbxweb'
 import { describe, expect, it } from 'vitest'
 import { entryByTitle, newDatabase, openRichFixture } from '../helpers/databases.ts'
-import { createCredentials, openDatabase, saveDatabase } from '@/core/database'
-import { attachmentData, draftFromEntry, getField } from '@/core/entries'
+import { createCredentials, openDatabase, raisedOnSave, saveDatabase } from '@/core/database'
+import { attachmentData, createEntry, draftFromEntry, emptyDraft, getField } from '@/core/entries'
+import { iconFor, storeIcon } from '@/core/favicons'
+import { createGroup } from '@/core/groups'
 import { readTotp } from '@/core/totp'
 import { decodeText, detectDelimiter, exportCsv, exportXml, importBitwarden, importCsv, importDatabase, importJson, loadXmlDatabase, parseCsv, readJsonExport, totpToOtpUri } from '@/core/transfer'
 
@@ -329,6 +331,29 @@ describe('databases and XML', () => {
 		expect(result.merged).toBe(false)
 		expect(titles(result.group)).toEqual(['Alte Karte (abgelaufen)', 'GitHub', 'GitHub API (reference)', 'Sonderzeichen <>&"\' 🔑'])
 		expect(draftFromEntry(entryByTitle(target, 'GitHub')).attachments.map((attachment) => attachment.name)).toEqual(['notes.txt'])
+	})
+
+	it('keeps an older target\'s version when imported icons carry times', () => {
+		const source = newDatabase()
+		source.header.versionMinor = 1
+		const icon = iconFor(source, new Uint8Array([1, 2, 3]))
+		storeIcon(source, icon)
+		createEntry(source, source.getDefaultGroup(), { ...emptyDraft(), title: 'With icon', customIcon: icon.id })
+		const target = newDatabase()
+		importDatabase(target, target.getDefaultGroup(), 'Other', source)
+
+		expect(target.meta.customIcons.has(icon.id)).toBe(true)
+		expect(raisedOnSave(target)).toBe(false)
+		expect(source.meta.customIcons.get(icon.id)?.lastModified).toBeInstanceOf(Date)
+	})
+
+	it('raises an older target when the import brings group tags', () => {
+		const source = newDatabase()
+		createGroup(source, source.getDefaultGroup(), 'Tagged').tags = ['work']
+		const target = newDatabase()
+		importDatabase(target, target.getDefaultGroup(), 'Other', source)
+
+		expect(raisedOnSave(target)).toBe(true)
 	})
 
 	it('merges another copy of the same database', async () => {

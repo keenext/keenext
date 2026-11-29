@@ -1,7 +1,7 @@
 import { ProtectedValue } from 'kdbxweb'
 import { describe, expect, it } from 'vitest'
 import { entryByTitle, newDatabase, openRichFixture } from '../helpers/databases.ts'
-import { createCredentials, openDatabase, saveDatabase } from '@/core/database'
+import { createCredentials, openDatabase, raisedOnSave, saveDatabase } from '@/core/database'
 import {
 	applyDraft,
 	attachFile,
@@ -62,6 +62,26 @@ describe('colors, health check and passkeys', () => {
 		expect(changedFields(before, draftFromEntry(entry)).standard).toEqual(['color', 'healthCheck'])
 		applyDraft(db, entry, { ...after, fgColor: null, excludeFromReports: false })
 		expect([entry.fgColor, entry.qualityCheck]).toEqual([undefined, undefined])
+	})
+
+	it.each([[3, 1], [4, 0]])('keeps KDBX %i.%i when the entry is included again before the database is saved', (major, minor) => {
+		const db = newDatabase()
+		db.setVersion(major as 3 | 4)
+		db.header.versionMinor = minor
+		const entry = db.createEntry(db.getDefaultGroup())
+		applyDraft(db, entry, { ...draftFromEntry(entry), excludeFromReports: true })
+		expect(raisedOnSave(db)).toBe(true)
+		applyDraft(db, entry, { ...draftFromEntry(entry), excludeFromReports: false })
+		expect(raisedOnSave(db)).toBe(false)
+	})
+
+	it('keeps the exclusion in history in KDBX 4.1', () => {
+		const db = newDatabase()
+		db.header.versionMinor = 1
+		const entry = db.createEntry(db.getDefaultGroup())
+		applyDraft(db, entry, { ...draftFromEntry(entry), excludeFromReports: true })
+		applyDraft(db, entry, { ...draftFromEntry(entry), excludeFromReports: false })
+		expect(entry.history.map((state) => state.qualityCheck)).toContain(false)
 	})
 
 	it('reads KeePassXC\'s older KnownBad flag and drops it when the entry is included again', () => {

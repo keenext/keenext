@@ -6,7 +6,7 @@
 
 | Feature | | Notes |
 |---|---|---|
-| KDBX 3.1, 4.0, 4.1 | ✅ | Unmodified files resave without differences in KeePassXC's XML export (`tests/compat`). Saving keeps the version unless the database holds something only 4.1 stores; then it is saved as 4.1, as KeePassXC does. Here that is an entry excluded from the health check (the editor says so for KDBX 3) or values another app wrote, such as group tags; in KDBX 4.0 also moving or deleting an entry, since 4.1 records the previous group. A KDBX 3.1 file keeps its AES-KDF when raised. Favicons and own icons keep the version. |
+| KDBX 3.1, 4.0, 4.1 | ✅ | Unmodified files resave without differences in KeePassXC's XML export (`tests/compat`). Saving keeps the version unless the database holds something only 4.1 stores; then it is saved as 4.1, as KeePassXC does. Here that is an entry excluded from the health check (the editor says so) or values another app wrote, such as group tags (an import that brings them says so); in KDBX 4.0 also moving or deleting an entry, since 4.1 records the previous group. A KDBX 3.1 file keeps its AES-KDF when raised. Favicons and own icons keep the version, imported ones too. |
 | AES-KDF, Argon2d, Argon2id | ✅ | Argon2 v1.3 only; v1.0 was never written by KDBX 4 clients. |
 | AES-256, ChaCha20, Twofish | ✅ | Twofish in the kdbxweb fork ([FORK.md](https://github.com/keenext/kdbxweb/blob/HEAD/FORK.md)), checked against KeePassXC both ways. |
 | Password, key file, both | ✅ | Key file from Nextcloud or from the device. XML (`.keyx`, v1/v2), 32-byte, hex and arbitrary files. |
