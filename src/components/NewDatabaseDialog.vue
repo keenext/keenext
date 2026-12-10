@@ -21,7 +21,7 @@
 				autocomplete="new-password"
 				:error="repeat !== '' && repeat !== password"
 				:helperText="repeat !== '' && repeat !== password ? t('keenext', 'Passwords do not match') : ''" />
-			<KeyFileChooser v-model="keyFile" :startAt="folder" />
+			<KeyFileChooser v-model="keyFile" :databaseFolder="folder" :createName="`${name.trim().replace(/\.kdbx$/i, '') || t('keenext', 'Passwords')}.keyx`" />
 			<NcNoteCard v-if="error" type="error">
 				{{ error }}
 			</NcNoteCard>

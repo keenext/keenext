@@ -86,6 +86,11 @@ export function createCredentials({ password, keyFile }: CredentialsInput): Kdbx
 	)
 }
 
+/** A KeePass XML key file, version 2.0, holding 32 random bytes: the format KeePassXC creates. */
+export function createKeyFile(): Promise<Uint8Array> {
+	return KdbxCredentials.createRandomKeyFile(2)
+}
+
 export function toArrayBuffer(data: ArrayBuffer | Uint8Array): ArrayBuffer {
 	if (data instanceof ArrayBuffer) {
 		return data

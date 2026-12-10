@@ -6,11 +6,14 @@ import { FAST_KDF, newDatabase } from '../helpers/databases.ts'
 import {
 	CostlyKdfError,
 	createCredentials,
+	createKeyFile,
 	DEFAULT_KDF_LIMITS,
 	kdfLimitsAllowing,
 	openDatabase,
+	prepareCredentials,
 	readKdf,
 	saveDatabase,
+	setCredentials,
 	setKdf,
 } from '@/core/database'
 
@@ -61,5 +64,20 @@ describe('key derivation limits', () => {
 		controller.abort()
 		await expect(openDatabase(await kdbx3File(1000), credentials(), { signal: controller.signal }))
 			.rejects.toMatchObject({ name: 'AbortError' })
+	})
+})
+
+describe('createKeyFile', () => {
+	it('writes a version 2.0 XML key file that alone opens a database', async () => {
+		const keyFile = await createKeyFile()
+		const xml = new TextDecoder().decode(keyFile)
+		expect(xml).toContain('<Version>2.0</Version>')
+		expect(new TextDecoder().decode(await createKeyFile())).not.toBe(xml)
+
+		const db = newDatabase()
+		setCredentials(db, await prepareCredentials({ keyFile }))
+		const reopened = await openDatabase(await saveDatabase(db), createCredentials({ keyFile }))
+		expect(reopened.getDefaultGroup().name).toBe('Test')
+		await expect(openDatabase(await saveDatabase(db), credentials())).rejects.toThrow()
 	})
 })

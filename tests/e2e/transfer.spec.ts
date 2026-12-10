@@ -67,6 +67,6 @@ test('keeps the new-database dialog open with an error when the file exists', as
 	await dialog.getByLabel('File name').fill(existing)
 	await dialog.getByLabel('Master password', { exact: true }).fill('test')
 	await dialog.getByLabel('Repeat master password').fill('test')
-	await dialog.getByRole('button', { name: 'Create' }).click()
+	await dialog.getByRole('button', { name: 'Create', exact: true }).click()
 	await expect(dialog.getByText('A file with this name already exists')).toBeVisible()
 })

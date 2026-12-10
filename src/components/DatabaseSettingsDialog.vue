@@ -83,7 +83,10 @@
 						:label="t('keenext', 'Repeat new master password')"
 						autocomplete="new-password"
 						:error="repeatPassword !== '' && repeatPassword !== newPassword" />
-					<KeyFileChooser v-model="newKeyFile" :startAt="database.path.slice(0, database.path.lastIndexOf('/')) || '/'" />
+					<KeyFileChooser
+						v-model="newKeyFile"
+						:databaseFolder="database.path.slice(0, database.path.lastIndexOf('/')) || '/'"
+						:createName="`${database.name.replace(/\.kdbx$/i, '')}.keyx`" />
 				</template>
 			</FormSection>
 

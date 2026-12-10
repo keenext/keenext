@@ -37,7 +37,7 @@
 
 			<template v-if="format === 'kdbx'">
 				<PasswordInput v-model="password" :label="t('keenext', 'Password of the database to import')" autocomplete="off" />
-				<KeyFileChooser v-model="keyFile" />
+				<KeyFileChooser v-model="keyFile" quiet />
 			</template>
 
 			<p v-if="source && format !== 'kdbx'" class="import__muted">
