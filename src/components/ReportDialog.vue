@@ -4,7 +4,7 @@
 		:buttons="buttons"
 		size="normal"
 		@update:open="(open) => open || emit('close')">
-		<div class="report__online">
+		<div v-if="policy.externalRequests" class="report__online">
 			<NcButton :disabled="checking" @click="checkOnline">
 				<template #icon>
 					<NcLoadingIcon v-if="checking" :size="20" />
@@ -67,6 +67,7 @@ import { entryPath, getField, StandardField } from '@/core/entries'
 import { checkPwned } from '@/core/pwned'
 import { healthReport } from '@/core/reports'
 import { n, t } from '@/l10n'
+import { policy } from '@/services/policy'
 import { fetchPwnedRange } from '@/services/pwned'
 import { useVaultStore } from '@/stores/vault'
 

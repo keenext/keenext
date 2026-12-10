@@ -7,6 +7,7 @@ namespace OCA\KeeNext\AppInfo;
 use OCA\Files\Event\LoadAdditionalScriptsEvent;
 use OCA\KeeNext\Listener\LoadFilesIntegration;
 use OCA\KeeNext\Preview\KdbxIconProvider;
+use OCA\KeeNext\Settings\AdminForm;
 use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IBootstrap;
@@ -23,6 +24,7 @@ final class Application extends App implements IBootstrap {
 	public function register(IRegistrationContext $context): void {
 		$context->registerEventListener(LoadAdditionalScriptsEvent::class, LoadFilesIntegration::class);
 		$context->registerPreviewProvider(KdbxIconProvider::class, KdbxIconProvider::MIME_REGEX);
+		$context->registerDeclarativeSettings(AdminForm::class);
 	}
 
 	#[\Override]

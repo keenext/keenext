@@ -13,7 +13,7 @@ A Nextcloud app (id `keenext`) for opening and editing KeePass databases (`.kdbx
 
 ![An entry with TOTP, tags, notes and history](docs/screenshots/entry.png)
 
-What is covered compared to KeePassXC, and what is not yet: [docs/features.md](docs/features.md). How the code is organised: [docs/architecture.md](docs/architecture.md). The KDBX library is [`@keenext/kdbxweb`](https://github.com/keenext/kdbxweb), a fork of kdbxweb with its own repository.
+What is covered compared to KeePassXC, and what is not yet: [docs/features.md](docs/features.md). Sharing a database with a group or Team, key files and the admin settings: [docs/sharing.md](docs/sharing.md). How the code is organised: [docs/architecture.md](docs/architecture.md). The KDBX library is [`@keenext/kdbxweb`](https://github.com/keenext/kdbxweb), a fork of kdbxweb with its own repository.
 
 Requires Nextcloud 33–35.
 

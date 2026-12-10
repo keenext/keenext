@@ -13,8 +13,9 @@ Open and edit KeePass databases (.kdbx) directly in Nextcloud, compatible with K
 - Changes made elsewhere (KeePassXC through the desktop client, another browser) are merged instead of overwritten.
 - KDBX 3.1 and 4.x, Argon2d/Argon2id, AES-KDF, AES, ChaCha20 and Twofish, key files.
 - Groups, search with KeePassXC syntax, entry history, attachments, TOTP, password generator.
+- Share a database with a group or Team; changes several people make at once are merged.
 
-**Network requests.** Nothing about your databases is sent to third parties. Two features you start yourself contact other servers: the breach check in the health report sends the first 5 characters of each password's SHA-1 hash from your browser to api.pwnedpasswords.com, and downloading an entry's favicon makes your Nextcloud server request the icon from that entry's website.
+**Network requests.** Nothing about your databases is sent to third parties. Two features you start yourself contact other servers: the breach check in the health report sends the first 5 characters of each password's SHA-1 hash from your browser to api.pwnedpasswords.com, and downloading an entry's favicon makes your Nextcloud server request the icon from that entry's website. Admins can turn both off in the security settings.
 ]]></description>
 	<version>0.3.0</version>
 	<licence>AGPL-3.0-or-later</licence>

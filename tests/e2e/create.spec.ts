@@ -16,7 +16,7 @@ test('creates a database from the Files "New" menu that KeePassXC can open', asy
 	await dialog.getByLabel('File name').fill(name)
 	await dialog.getByLabel('Master password', { exact: true }).fill('test')
 	await dialog.getByLabel('Repeat master password').fill('test')
-	await dialog.getByRole('button', { name: 'Create' }).click()
+	await dialog.getByRole('button', { name: 'Create', exact: true }).click()
 	await expect(dialog).toBeHidden({ timeout: 30_000 })
 
 	await page.getByRole('button', { name: 'New entry' }).click()

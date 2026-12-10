@@ -40,6 +40,7 @@
 			<div class="entry-editor__row">
 				<TextInput v-model="draft.url" :label="t('keenext', 'URL')" type="url" />
 				<IconButton
+					v-if="policy.externalRequests"
 					:label="t('keenext', 'Download favicon')"
 					:title="t('keenext', 'Download favicon (your Nextcloud server fetches it from the website)')"
 					:disabled="!draft.url.trim() || faviconBusy"
@@ -251,6 +252,7 @@ import { iconFor, storeIcon } from '@/core/favicons'
 import { OTP_FIELD } from '@/core/totp'
 import { t } from '@/l10n'
 import { downloadFavicon } from '@/services/favicon'
+import { policy } from '@/services/policy'
 import { useVaultStore } from '@/stores/vault'
 
 const props = defineProps<{

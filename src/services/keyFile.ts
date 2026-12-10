@@ -9,6 +9,8 @@ export interface KeyFileChoice {
 	fileId?: number
 	path?: string
 	data?: Uint8Array
+	/** Created here and only downloaded. */
+	created?: true
 }
 
 /** Loads the key file content; Nextcloud key files are fetched only now, at unlock time. */

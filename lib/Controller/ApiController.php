@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\KeeNext\Controller;
 
 use OCA\KeeNext\AppInfo\Application;
+use OCA\KeeNext\Service\AdminSettingsService;
 use OCA\KeeNext\Service\FaviconService;
 use OCA\KeeNext\Service\FileResolver;
 use OCA\KeeNext\Service\RecentFilesService;
@@ -15,6 +16,7 @@ use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\UserRateLimit;
 use OCP\AppFramework\Http\DataResponse;
 use OCP\AppFramework\OCS\OCSBadRequestException;
+use OCP\AppFramework\OCS\OCSForbiddenException;
 use OCP\AppFramework\OCS\OCSNotFoundException;
 use OCP\AppFramework\OCSController;
 use OCP\Files\NotFoundException;
@@ -25,7 +27,7 @@ use OCP\IUserSession;
  * Metadata only. Database contents never pass through here; the client reads
  * and writes the encrypted files over WebDAV. The favicon lookup is the one
  * route that contacts another server, and it only sees the address the user
- * asked about.
+ * asked about; the admin can turn it off.
  */
 final class ApiController extends OCSController {
 	public function __construct(
@@ -35,6 +37,7 @@ final class ApiController extends OCSController {
 		private RecentFilesService $recentFiles,
 		private SettingsService $settings,
 		private FaviconService $favicons,
+		private AdminSettingsService $adminSettings,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -63,7 +66,7 @@ final class ApiController extends OCSController {
 	#[NoAdminRequired]
 	#[ApiRoute(verb: 'GET', url: '/api/v1/recent')]
 	public function recent(): DataResponse {
-		return new DataResponse($this->recentFiles->list($this->userId()));
+		return $this->recentList();
 	}
 
 	/**
@@ -73,19 +76,34 @@ final class ApiController extends OCSController {
 	#[NoAdminRequired]
 	#[ApiRoute(verb: 'POST', url: '/api/v1/recent')]
 	public function touchRecent(int $fileId, ?int $keyFileId = null): DataResponse {
+		if (!$this->adminSettings->allows(AdminSettingsService::NEXTCLOUD_KEY_FILES)) {
+			$keyFileId = null;
+		}
 		try {
 			$this->recentFiles->touch($this->userId(), $fileId, $keyFileId);
 		} catch (NotFoundException) {
 			throw new OCSNotFoundException('File not found');
 		}
-		return new DataResponse($this->recentFiles->list($this->userId()));
+		return $this->recentList();
 	}
 
 	#[NoAdminRequired]
 	#[ApiRoute(verb: 'DELETE', url: '/api/v1/recent/{fileId}', requirements: ['fileId' => '\d+'])]
 	public function removeRecent(int $fileId): DataResponse {
 		$this->recentFiles->remove($this->userId(), $fileId);
-		return new DataResponse($this->recentFiles->list($this->userId()));
+		return $this->recentList();
+	}
+
+	/**
+	 * Key files are left out while the admin does not allow key files from Nextcloud;
+	 * `touchRecent` then forgets the one of each database opened.
+	 */
+	private function recentList(): DataResponse {
+		$files = $this->recentFiles->list($this->userId());
+		if (!$this->adminSettings->allows(AdminSettingsService::NEXTCLOUD_KEY_FILES)) {
+			$files = array_map(static fn (array $file): array => ['keyFile' => null] + $file, $files);
+		}
+		return new DataResponse($files);
 	}
 
 	#[NoAdminRequired]
@@ -119,6 +137,9 @@ final class ApiController extends OCSController {
 	#[UserRateLimit(limit: 60, period: 60)]
 	#[ApiRoute(verb: 'GET', url: '/api/v1/favicon')]
 	public function favicon(string $url): DataResponse {
+		if (!$this->adminSettings->allows(AdminSettingsService::EXTERNAL_REQUESTS)) {
+			throw new OCSForbiddenException('Requests to other servers are turned off');
+		}
 		try {
 			$icon = $this->favicons->find($url);
 		} catch (\InvalidArgumentException) {
