@@ -15,7 +15,7 @@
 				autocomplete="current-password"
 				autofocus />
 
-			<KeyFileChooser v-model="keyFile" :startAt="database.path.slice(0, database.path.lastIndexOf('/')) || '/'" />
+			<KeyFileChooser v-model="keyFile" :databaseFolder="database.path.slice(0, database.path.lastIndexOf('/')) || '/'" quiet />
 
 			<NcNoteCard v-if="error" type="error">
 				{{ error }}
@@ -23,6 +23,9 @@
 			<CostlyKdfWarning v-if="costlyKdf" :kdf="costlyKdf" />
 			<NcNoteCard v-if="!database.writable" type="info">
 				{{ t('keenext', 'You can only read this database; changes cannot be saved.') }}
+			</NcNoteCard>
+			<NcNoteCard v-else-if="!policy.fileVersions" type="warning">
+				{{ t('keenext', 'Nextcloud keeps no earlier versions of your files here, so a change saved to this database cannot be undone. Keep a backup of it elsewhere.') }}
 			</NcNoteCard>
 
 			<NcButton
@@ -67,6 +70,7 @@ import PasswordInput from './PasswordInput.vue'
 import { CostlyKdfError, kdfLimitsAllowing } from '@/core/database'
 import { t } from '@/l10n'
 import { resolveKeyFile } from '@/services/keyFile'
+import { policy } from '@/services/policy'
 import { useVaultStore } from '@/stores/vault'
 
 const props = defineProps<{

@@ -9,7 +9,7 @@ const languages = readdirSync('l10n').filter((file) => file.endsWith('.json'))
 describe.each(languages)('l10n/%s', (file) => {
 	const { translations } = JSON.parse(readFileSync(`l10n/${file}`, 'utf8')) as { translations: Record<string, string | string[]> }
 
-	it('translates every string used in src/', () => {
+	it('translates every string used in src/ and lib/', () => {
 		expect(used.filter((key) => !(key in translations))).toEqual([])
 	})
 

@@ -60,5 +60,10 @@
     "vite": "^7.3.8",
     "vitest": "^4.1.12",
     "vue-tsc": "^3.3.14"
+  },
+  "overrides": {
+    "webdav": {
+      "minimatch": "^11.0.10"
+    }
   }
 }

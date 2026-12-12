@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { entryByTitle, newDatabase } from '../helpers/databases.ts'
 import { entryHead, exportXml, fixture, fixturesDir, hasKeepassxc, headerVersion, keepassxc, writeTemp } from '../helpers/keepassxc.ts'
 import { installArgon2 } from '@/core/crypto'
-import { applyDatabaseSettings, createCredentials, getDatabaseSettings, getKdf, openDatabase, saveDatabase } from '@/core/database'
+import { applyDatabaseSettings, createCredentials, createKeyFile, getDatabaseSettings, getKdf, openDatabase, prepareCredentials, saveDatabase, setCredentials } from '@/core/database'
 import { applyDraft, attachFile, createEntry, deleteEntry, draftFromEntry, emptyDraft, getField } from '@/core/entries'
 import { iconFor, storeIcon } from '@/core/favicons'
 import { createGroup } from '@/core/groups'
@@ -207,6 +207,17 @@ describe.runIf(hasKeepassxc)('values from sparse files, written here, read by Ke
 
 		expect(keepassxc('show', path, { password }, ['-s', '-a', 'Notes', '/Bare/Windows'])).toBe('line 1\r\nline 2\n')
 		expect(exportXml(path, { password })).toContain('<RecycleBinEnabled>True</RecycleBinEnabled>')
+	})
+})
+
+describe.runIf(hasKeepassxc)('key files created here', () => {
+	it('open a database in KeePassXC without a password', async () => {
+		const keyFile = await createKeyFile()
+		const db = newDatabase()
+		setCredentials(db, await prepareCredentials({ keyFile }))
+		const path = writeTemp('created-key.kdbx', await saveDatabase(db))
+
+		expect(keepassxc('ls', path, { keyFile: writeTemp('created.keyx', keyFile) })).toContain('Recycle Bin')
 	})
 })
 
