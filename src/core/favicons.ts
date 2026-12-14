@@ -1,6 +1,6 @@
 import type { Kdbx, KdbxCustomIcon } from 'kdbxweb'
 
-import { KdbxUuid } from 'kdbxweb'
+import { KdbxTimes, KdbxUuid } from 'kdbxweb'
 
 /** KeePass shows custom icons at 16–48 px; KeePassXC stores favicons scaled to at most this. */
 export const FAVICON_MAX_SIZE = 128
@@ -41,6 +41,6 @@ export function iconForVersion(db: Kdbx, icon: KdbxCustomIcon): KdbxCustomIcon {
 /** Stores the icon in the database unless it is already there. */
 export function storeIcon(db: Kdbx, icon: IconBytes): void {
 	if (!db.meta.customIcons.has(icon.id)) {
-		db.meta.customIcons.set(icon.id, iconForVersion(db, { data: icon.data.slice().buffer, lastModified: new Date() }))
+		db.meta.customIcons.set(icon.id, iconForVersion(db, { data: icon.data.slice().buffer, lastModified: KdbxTimes.now() }))
 	}
 }

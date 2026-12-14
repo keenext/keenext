@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - Unlocking a database warns when Nextcloud keeps no file versions, because a saved change cannot be undone then (#62).
 
 ### Fixed
+- An entry edited and saved no longer gets a copy of its own current state in the history when changes someone else saved are merged in. Times in memory had milliseconds and the saved ones whole seconds, so the saved copy counted as an older version. Deleting a history state no longer counts as a change of the entry, which brought the same copy back when merging.
 - After the master key was changed, unlocking no longer offers the key file remembered for the old key.
 
 ## 0.3.0 – 2026-11-30

@@ -7,6 +7,7 @@ import {
 	KdbxCredentials,
 	KdbxError,
 	KdbxHeader,
+	KdbxTimes,
 	KdbxUuid,
 	ProtectedValue,
 	VarDictionary,
@@ -339,7 +340,7 @@ export function applyDatabaseSettings(db: Kdbx, settings: DatabaseSettings): voi
 	}
 	// Decides which side's encryption settings win when both changed them (DatabaseSession).
 	if (encryptionSettings(db.header) !== encryption) {
-		db.meta.settingsChanged = new Date()
+		db.meta.settingsChanged = KdbxTimes.now()
 	}
 	db.cleanup({ historyRules: true })
 }
@@ -357,5 +358,5 @@ export async function prepareCredentials(input: CredentialsInput): Promise<KdbxC
 /** Replaces the master key. The stored file keeps the old key until the next save. */
 export function setCredentials(db: Kdbx, credentials: KdbxCredentials): void {
 	db.credentials = credentials
-	db.meta.keyChanged = new Date()
+	db.meta.keyChanged = KdbxTimes.now()
 }
