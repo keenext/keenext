@@ -401,9 +401,13 @@ export function attachmentData(attachment: Attachment): Uint8Array {
 	return value instanceof ProtectedValue ? value.getBinary() : new Uint8Array(value)
 }
 
+/**
+ * Leaves the entry's modification time alone: the deletion travels as a tombstone in the
+ * entry's merge state, and a newer time would make the saved copy of the entry look like
+ * another version, which merging puts into the history.
+ */
 export function deleteHistory(entry: KdbxEntry, index: number): void {
 	entry.removeHistory(index, 1)
-	entry.times.update()
 }
 
 export function isExpired(entry: KdbxEntry, now = new Date()): boolean {

@@ -3,6 +3,19 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the versions [Semantic Versioning](https://semver.org/). How a release is made: [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
+### Added
+- Admin settings in Administration → Security → KeeNext: the breach check and favicon downloads can be turned off for the whole server (#58); the page then no longer allows connections to api.pwnedpasswords.com and the server refuses favicon lookups. Key files stored in Nextcloud can be refused, so that only key files from the user's device are used (#59). Both stay allowed unless the admin changes them.
+- "Create key file" when creating a database or changing its master key writes a KeePass key file (`.keyx`, version 2.0, as KeePassXC creates them) and downloads it to the device, named after the database with date and time; it is never saved to Nextcloud (#60).
+- A guide for sharing a database with a group or Team: [docs/sharing.md](docs/sharing.md) (#64).
+
+### Changed
+- The key file chooser offers files from the device first. Choosing a key file from Nextcloud warns that the server and everyone the folder is shared with can read it, and unlocking warns when the key file lies in the same folder as the database (#61).
+- Unlocking a database warns when Nextcloud keeps no file versions, because a saved change cannot be undone then (#62).
+
+### Fixed
+- An entry edited and saved no longer gets a copy of its own current state in the history when changes someone else saved are merged in. Times in memory had milliseconds and the saved ones whole seconds, so the saved copy counted as an older version. Deleting a history state no longer counts as a change of the entry, which brought the same copy back when merging.
+- After the master key was changed, unlocking no longer offers the key file remembered for the old key.
+- When two people change the same entry within the same second, the other change is no longer lost when merging: it goes into the entry's history (kdbxweb 3.2.0).
 
 ## 0.3.0 – 2026-11-30
 ### Added

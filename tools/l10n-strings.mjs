@@ -1,11 +1,13 @@
-// Translatable strings in src/, in the key format of l10n/*.json:
-// t('keenext', 'Text') → "Text", n('keenext', 'One', 'Many', …) → "_One_::_Many_".
+// Translatable strings in src/ and lib/, in the key format of l10n/*.json:
+// t('keenext', 'Text') → "Text", n('keenext', 'One', 'Many', …) → "_One_::_Many_",
+// and in PHP $this->l->t('Text') → "Text".
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const quoted = String.raw`'((?:[^'\\]|\\.)*)'`
 const singular = new RegExp(String.raw`\bt\(\s*'keenext',\s*${quoted}`, 'g')
 const plural = new RegExp(String.raw`\bn\(\s*'keenext',\s*${quoted},\s*${quoted}`, 'g')
+const php = new RegExp(String.raw`->l->t\(\s*${quoted}`, 'g')
 const unescape = (text) => text.replace(/\\'/g, "'")
 
 function* files(dir) {
@@ -13,17 +15,17 @@ function* files(dir) {
 		const path = join(dir, entry.name)
 		if (entry.isDirectory()) {
 			yield* files(path)
-		} else if (/\.(ts|vue)$/.test(entry.name)) {
+		} else if (/\.(ts|vue|php)$/.test(entry.name)) {
 			yield path
 		}
 	}
 }
 
-export function extractStrings(root = 'src') {
+export function extractStrings(roots = ['src', 'lib']) {
 	const keys = new Set()
-	for (const file of files(root)) {
+	for (const file of roots.flatMap((root) => [...files(root)])) {
 		const source = readFileSync(file, 'utf8')
-		for (const match of source.matchAll(singular)) {
+		for (const match of source.matchAll(file.endsWith('.php') ? php : singular)) {
 			keys.add(unescape(match[1]))
 		}
 		for (const match of source.matchAll(plural)) {

@@ -7,6 +7,7 @@ import {
 	KdbxCredentials,
 	KdbxError,
 	KdbxHeader,
+	KdbxTimes,
 	KdbxUuid,
 	ProtectedValue,
 	VarDictionary,
@@ -84,6 +85,23 @@ export function createCredentials({ password, keyFile }: CredentialsInput): Kdbx
 		password !== undefined ? ProtectedValue.fromString(password) : null,
 		keyFile ?? null,
 	)
+}
+
+/** A KeePass XML key file, version 2.0, holding 32 random bytes: the format KeePassXC creates. */
+export function createKeyFile(): Promise<Uint8Array> {
+	return KdbxCredentials.createRandomKeyFile(2)
+}
+
+/**
+ * `Passwords 2026-12-18 14-05-09.keyx`. Every created key file needs a name of its own:
+ * the browser renames a download whose name is taken, and the user would then keep the
+ * file with the name shown, which is not the one the database uses.
+ */
+export function createdKeyFileName(base: string, now = new Date()): string {
+	const pad = (value: number) => String(value).padStart(2, '0')
+	const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+	const time = `${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`
+	return `${base} ${date} ${time}.keyx`
 }
 
 export function toArrayBuffer(data: ArrayBuffer | Uint8Array): ArrayBuffer {
@@ -322,7 +340,7 @@ export function applyDatabaseSettings(db: Kdbx, settings: DatabaseSettings): voi
 	}
 	// Decides which side's encryption settings win when both changed them (DatabaseSession).
 	if (encryptionSettings(db.header) !== encryption) {
-		db.meta.settingsChanged = new Date()
+		db.meta.settingsChanged = KdbxTimes.now()
 	}
 	db.cleanup({ historyRules: true })
 }
@@ -340,5 +358,5 @@ export async function prepareCredentials(input: CredentialsInput): Promise<KdbxC
 /** Replaces the master key. The stored file keeps the old key until the next save. */
 export function setCredentials(db: Kdbx, credentials: KdbxCredentials): void {
 	db.credentials = credentials
-	db.meta.keyChanged = new Date()
+	db.meta.keyChanged = KdbxTimes.now()
 }

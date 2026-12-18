@@ -6,6 +6,8 @@ import { entryByTitle, newDatabase } from '../helpers/databases.ts'
 import { createCredentials, openDatabase, saveDatabase } from '@/core/database'
 import { createEntry, emptyDraft } from '@/core/entries'
 import { ConflictError } from '@/core/session'
+import { touchRecent } from '@/services/api'
+import { useSettingsStore } from '@/stores/settings'
 import { useVaultStore } from '@/stores/vault'
 
 /** The file behind the one database these tests open, in place of WebDAV. */
@@ -42,7 +44,7 @@ vi.mock('@/services/api', () => ({
 	DEFAULT_SETTINGS: { autosave: false, rememberKeyFile: false },
 	getFileInfo: async (fileId: number) => ({ fileId, name: 'Test.kdbx', path: '/Test.kdbx', size: 0, mtime: 0, etag: '', writable: true }),
 	getRecent: async () => [],
-	touchRecent: async () => [],
+	touchRecent: vi.fn(async () => []),
 	saveSettings: vi.fn(),
 }))
 vi.mock('@nextcloud/initial-state', () => ({ loadState: (_app: string, _key: string, fallback: unknown) => fallback }))
@@ -99,5 +101,38 @@ describe('vault store: locking', () => {
 		addEntry(vault, 'First')
 		expect(await Promise.all([vault.lock('1'), vault.lock('1')])).toEqual([true, true])
 		expect(vault.databases[0]!.session).toBeNull()
+	})
+})
+
+describe('vault store: master key change', () => {
+	beforeEach(async () => {
+		setActivePinia(createPinia())
+		file.data = await saveDatabase(newDatabase())
+		file.version = 0
+		vi.mocked(touchRecent).mockClear()
+	})
+
+	it('forgets the key file remembered before', async () => {
+		const vault = await unlocked()
+		vault.databases[0]!.keyFile = { fileId: 7, name: 'old.keyx', path: '/old.keyx' }
+
+		vault.keyChanged('1', undefined)
+
+		expect(vault.databases[0]!.keyFile).toBeNull()
+		expect(touchRecent).toHaveBeenLastCalledWith(1, null)
+	})
+
+	it('remembers the new key file from Nextcloud', async () => {
+		const vault = await unlocked()
+		useSettingsStore().settings.rememberKeyFile = true
+		const keyFile = { fileId: 9, name: 'new.keyx', path: '/new.keyx' }
+		vi.mocked(touchRecent).mockResolvedValueOnce([
+			{ fileId: 1, name: 'Test.kdbx', path: '/Test.kdbx', size: 0, mtime: 0, etag: '', writable: true, openedAt: 0, keyFile },
+		])
+
+		vault.keyChanged('1', 9)
+
+		expect(touchRecent).toHaveBeenLastCalledWith(1, 9)
+		await vi.waitFor(() => expect(vault.databases[0]!.keyFile).toEqual(keyFile))
 	})
 })

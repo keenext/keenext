@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 import { expect } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
@@ -95,10 +95,23 @@ export function keepassxcShow(path: string, entry: string, attributes: string[])
 	})
 }
 
+/**
+ * The row of a file in the open Files folder. Files renders only the rows in view,
+ * so in a folder with many test files the list is filtered by the name first.
+ */
+export async function fileRow(page: Page, name: string): Promise<Locator> {
+	const row = page.locator(`[data-cy-files-list-row-name="${name}"]`)
+	await expect(page.locator('[data-cy-files-list-row-name]').first()).toBeVisible()
+	if (await row.count() === 0) {
+		await page.getByPlaceholder(/^Search here/).fill(name)
+	}
+	await expect(row).toBeVisible()
+	return row
+}
+
 export async function openInFiles(page: Page, name: string): Promise<void> {
 	await page.goto(`/apps/files/files?dir=/${DIR}`)
-	const row = page.locator(`[data-cy-files-list-row-name="${name}"]`)
-	await expect(row).toBeVisible()
+	const row = await fileRow(page, name)
 	await row.locator('[data-cy-files-list-row-name-link]').click()
 	await page.waitForURL(/\/apps\/keenext\//)
 }
@@ -172,16 +185,62 @@ export async function navigationActions(page: Page, name: string): Promise<void>
 	await item.getByRole('button', { name: 'Actions' }).click()
 }
 
-/** A second user that the admin shares a file with, read-only. */
-export function shareReadOnly(name: string, recipient: string, password: string): void {
+/** Creates the user (English UI) unless an earlier run did. */
+export function ensureUser(user: string, password: string): void {
 	try {
-		execFileSync('docker', ['exec', '-u', 'www-data', '-e', `OC_PASS=${password}`, CONTAINER, 'php', 'occ', 'user:add', '--password-from-env', recipient], { stdio: 'pipe' })
-		execFileSync('docker', ['exec', '-u', 'www-data', CONTAINER, 'php', 'occ', 'user:setting', recipient, 'core', 'lang', 'en'])
+		execFileSync('docker', ['exec', '-u', 'www-data', '-e', `OC_PASS=${password}`, CONTAINER, 'php', 'occ', 'user:add', '--password-from-env', user], { stdio: 'pipe' })
+		occ('user:setting', user, 'core', 'lang', 'en')
 	} catch {
 		// Exists from an earlier run.
 	}
+}
+
+/** Creates the group with these members; existing ones are kept. */
+export function ensureGroup(group: string, members: readonly (readonly [user: string, password: string])[]): void {
+	try {
+		occ('group:add', group)
+	} catch {
+		// Exists from an earlier run.
+	}
+	for (const [user, password] of members) {
+		ensureUser(user, password)
+		occ('group:adduser', group, user)
+	}
+}
+
+export const SHARE_USER = 0
+export const SHARE_GROUP = 1
+export const READ_ONLY = 1
+/** Read and update; a shared file cannot be created or deleted through the share. */
+export const READ_WRITE = 3
+
+/** The admin shares a file of the test folder. */
+export function share(name: string, shareType: number, shareWith: string, permissions: number): void {
 	const base = process.env.NEXTCLOUD_URL ?? 'http://localhost:8091'
-	execFileSync('curl', ['-sf', '-u', `${USER}:${PASSWORD}`, '-H', 'OCS-APIRequest: true', '-X', 'POST', `${base}/ocs/v2.php/apps/files_sharing/api/v1/shares`, '-d', `path=/${DIR}/${name}`, '-d', 'shareType=0', '-d', `shareWith=${recipient}`, '-d', 'permissions=1'])
+	execFileSync('curl', ['-sf', '-u', `${USER}:${PASSWORD}`, '-H', 'OCS-APIRequest: true', '-X', 'POST', `${base}/ocs/v2.php/apps/files_sharing/api/v1/shares`, '-d', `path=/${DIR}/${name}`, '-d', `shareType=${shareType}`, '-d', `shareWith=${shareWith}`, '-d', `permissions=${permissions}`])
+}
+
+/** A second user that the admin shares a file with, read-only. */
+export function shareReadOnly(name: string, recipient: string, password: string): void {
+	ensureUser(recipient, password)
+	share(name, SHARE_USER, recipient, READ_ONLY)
+}
+
+/** Opens a file shared into the user's root folder from the Files app. */
+export async function openShared(page: Page, name: string): Promise<void> {
+	await page.goto('/apps/files/files?dir=/')
+	const row = await fileRow(page, name)
+	await row.locator('[data-cy-files-list-row-name-link]').click()
+	await page.waitForURL(/\/apps\/keenext\//)
+}
+
+/**
+ * Sets an admin setting through the endpoint the settings page uses. `occ` would
+ * write past the web server's APCu copy of the app config, which then stays stale.
+ */
+export function adminSetting(key: string, allowed: boolean): void {
+	const base = process.env.NEXTCLOUD_URL ?? 'http://localhost:8091'
+	execFileSync('curl', ['-sf', '-u', `${USER}:${PASSWORD}`, '-H', 'OCS-APIRequest: true', '-X', 'POST', `${base}/ocs/v2.php/settings/api/declarative/value`, '-d', 'app=keenext', '-d', 'formId=keenext-admin', '-d', `fieldId=${key}`, '-d', `value=${allowed ? 1 : 0}`])
 }
 
 export function keepassxcTotp(path: string, entry: string): string {

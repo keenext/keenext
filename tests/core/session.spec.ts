@@ -61,13 +61,18 @@ describe('DatabaseSession', () => {
 	})
 
 	it('keeps a history state deleted while a save was under way deleted when merging later', async () => {
+		// Each step in another second, with milliseconds: the saved copy of an entry must
+		// still count as the same version as the one in memory.
+		vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-01-01T10:00:00.900Z') })
 		const { storage, session } = await setup()
 		const shared = () => entryByTitle(session.db, 'Shared')
+		vi.setSystemTime(new Date('2026-01-01T10:00:01.300Z'))
 		applyDraft(session.db, shared(), { ...draftFromEntry(shared()), password: 'two' })
 		session.markChanged()
 		await session.save()
 		expect(shared().history).toHaveLength(1)
 
+		vi.setSystemTime(new Date('2026-01-01T10:00:02.600Z'))
 		createEntry(session.db, session.db.getDefaultGroup(), { ...emptyDraft(), title: 'Local' })
 		session.markChanged()
 		storage.duringNextWrite = () => {
@@ -77,6 +82,7 @@ describe('DatabaseSession', () => {
 		await session.save()
 		expect(session.dirty).toBe(true)
 
+		vi.setSystemTime(new Date('2026-01-01T10:00:03.700Z'))
 		await storage.editElsewhere((db) => {
 			createEntry(db, db.getDefaultGroup(), { ...emptyDraft(), title: 'Remote' })
 		})
@@ -84,6 +90,26 @@ describe('DatabaseSession', () => {
 		expect(shared().history).toHaveLength(0)
 		const stored = await openDatabase((await storage.read()).data, createCredentials({ password: 'test' }))
 		expect(entryByTitle(stored, 'Shared').history).toHaveLength(0)
+	})
+
+	it('adds no history state to an edited entry when merging a change to another one', async () => {
+		vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-01-01T10:00:00.900Z') })
+		const { storage, session } = await setup()
+		const shared = () => entryByTitle(session.db, 'Shared')
+		vi.setSystemTime(new Date('2026-01-01T10:00:01.300Z'))
+		applyDraft(session.db, shared(), { ...draftFromEntry(shared()), password: 'two' })
+		session.markChanged()
+		await session.save()
+
+		vi.setSystemTime(new Date('2026-01-01T10:00:02.600Z'))
+		await storage.editElsewhere((db) => {
+			createEntry(db, db.getDefaultGroup(), { ...emptyDraft(), title: 'Remote' })
+		})
+		createEntry(session.db, session.db.getDefaultGroup(), { ...emptyDraft(), title: 'Local' })
+		session.markChanged()
+		expect(await session.save()).toEqual({ pulled: true, pushed: true })
+
+		expect(shared().history.map((state) => getField(state, 'Password'))).toEqual(['one'])
 	})
 
 	it('merges remote changes on conflict instead of overwriting them', async () => {

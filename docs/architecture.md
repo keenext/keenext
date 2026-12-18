@@ -40,7 +40,7 @@ Entries are edited as plain `EntryDraft` copies (core/entries.ts). `applyDraft` 
 
 ## Crypto
 
-kdbxweb (our [fork](https://github.com/keenext/kdbxweb), `@keenext/kdbxweb`) uses WebCrypto for AES, SHA and HMAC and its own ChaCha20 and Twofish. Argon2 comes from hash-wasm (WebAssembly), installed into kdbxweb by `core/crypto.ts`. In the browser each derivation runs in its own module worker (`workers/argon2.worker.ts`, which imports only `core/argon2.ts` to stay small); the worker is terminated afterwards, which also frees its WebAssembly memory. Cancelling an unlock aborts the `AbortSignal` passed to `Kdbx.load`: that terminates the Argon2 worker, and AES-KDF stops at its next chunk of rounds. The page's CSP allows `wasm-unsafe-eval`, same-origin workers and, for the opt-in breach check, `api.pwnedpasswords.com` (PageController).
+kdbxweb (our [fork](https://github.com/keenext/kdbxweb), `@keenext/kdbxweb`) uses WebCrypto for AES, SHA and HMAC and its own ChaCha20 and Twofish. Argon2 comes from hash-wasm (WebAssembly), installed into kdbxweb by `core/crypto.ts`. In the browser each derivation runs in its own module worker (`workers/argon2.worker.ts`, which imports only `core/argon2.ts` to stay small); the worker is terminated afterwards, which also frees its WebAssembly memory. Cancelling an unlock aborts the `AbortSignal` passed to `Kdbx.load`: that terminates the Argon2 worker, and AES-KDF stops at its next chunk of rounds. The page's CSP allows `wasm-unsafe-eval`, same-origin workers and, for the opt-in breach check, `api.pwnedpasswords.com` unless the admin turned requests to other servers off (PageController).
 
 The fork has no Node fallbacks: it needs WebCrypto and a global `DOMParser`/`XMLSerializer`, which browsers provide and the Node test setups (`tests/setup.ts`) install from `@xmldom/xmldom`. Vite and Vitest use the package's `dist/` build.
 
@@ -55,6 +55,7 @@ The key derivation settings come from the file and run before the key can be che
 - `ApiController` (OCS): `files/{id}` (path, etag, writable), `recent` (list/touch/remove/clear), `settings`.
 - `RecentFilesService` stores file ids (and optionally the key file's id, never its content) in the user config and resolves them on read; entries for files that are gone are dropped.
 - `SettingsService::SCHEMA` is the single definition of user settings; values are validated and clamped there. `src/services/api.ts` mirrors the defaults for the client.
+- `AdminSettingsService` holds the admin's switches (requests to other servers, key files from Nextcloud), both allowed by default. `Settings/AdminForm` is a declarative settings form in Administration → Security. The page hands them to the client as the `policy` initial state (`src/services/policy.ts`), together with whether file versions are kept; the server enforces what it can (favicon route, CSP, remembered key files), the client hides the rest.
 - `LoadFilesIntegration` adds `js/keenext-init.mjs` to the Files app.
 
 ## Tests

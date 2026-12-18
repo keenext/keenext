@@ -167,14 +167,28 @@ export const useVaultStore = defineStore('vault', () => {
 			scheduleAutosave(database)
 		}
 
+		rememberOpened(database, input.keyFileId)
+	}
+
+	/** Moves the database to the top of the recent list with its key file, if the user lets KeeNext remember it. */
+	function rememberOpened(database: OpenDatabase, keyFileId: number | undefined): void {
 		const { settings } = useSettingsStore()
-		const keyFileId = settings.rememberKeyFile ? (input.keyFileId ?? null) : null
-		touchRecent(database.fileId, keyFileId)
+		touchRecent(database.fileId, settings.rememberKeyFile ? (keyFileId ?? null) : null)
 			.then((files) => {
 				recent.value = files
 				database.keyFile = files.find((file) => file.fileId === database.fileId)?.keyFile ?? null
 			})
 			.catch(() => undefined)
+	}
+
+	/**
+	 * After a saved change of the master key: unlocking offers the new key file, or none,
+	 * instead of the one remembered before.
+	 */
+	function keyChanged(id: string, keyFileId: number | undefined): void {
+		const database = find(id)
+		database.keyFile = null
+		rememberOpened(database, keyFileId)
 	}
 
 	/**
@@ -367,6 +381,7 @@ export const useVaultStore = defineStore('vault', () => {
 		loadRecent,
 		openFile,
 		unlock,
+		keyChanged,
 		lock,
 		lockAll,
 		close,

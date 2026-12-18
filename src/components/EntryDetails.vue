@@ -48,7 +48,11 @@
 							</template>
 							{{ t('keenext', 'Clone entry') }}
 						</NcActionButton>
-						<NcActionButton :disabled="!details.url || faviconBusy" closeAfterClick @click="downloadFaviconForEntry">
+						<NcActionButton
+							v-if="policy.externalRequests"
+							:disabled="!details.url || faviconBusy"
+							closeAfterClick
+							@click="downloadFaviconForEntry">
 							<template #icon>
 								<NcIconSvgWrapper :path="mdiImageSearchOutline" />
 							</template>
@@ -297,6 +301,7 @@ import { t } from '@/l10n'
 import { copySecret } from '@/services/clipboard'
 import { downloadBlob } from '@/services/download'
 import { downloadFavicon } from '@/services/favicon'
+import { policy } from '@/services/policy'
 import { useSettingsStore } from '@/stores/settings'
 import { useVaultStore } from '@/stores/vault'
 
