@@ -86,7 +86,7 @@
 					<KeyFileChooser
 						v-model="newKeyFile"
 						:databaseFolder="database.path.slice(0, database.path.lastIndexOf('/')) || '/'"
-						:createName="`${database.name.replace(/\.kdbx$/i, '')}.keyx`" />
+						:createBaseName="database.name.replace(/\.kdbx$/i, '')" />
 				</template>
 			</FormSection>
 
@@ -209,8 +209,9 @@ async function save(): Promise<boolean> {
 	error.value = ''
 	try {
 		const settings: DatabaseSettings = JSON.parse(JSON.stringify(form.value))
-		const credentials = changeKey.value
-			? await prepareCredentials({ password: newPassword.value === '' ? undefined : newPassword.value, ...(await resolveKeyFile(newKeyFile.value)) })
+		const key = changeKey.value ? await resolveKeyFile(newKeyFile.value) : undefined
+		const credentials = key
+			? await prepareCredentials({ password: newPassword.value === '' ? undefined : newPassword.value, ...key })
 			: undefined
 		vault.change(props.database.id, (db) => {
 			applyDatabaseSettings(db, settings)
@@ -220,6 +221,9 @@ async function save(): Promise<boolean> {
 		})
 		if (!(await vault.save(props.database.id))) {
 			return false
+		}
+		if (key) {
+			vault.keyChanged(props.database.id, key.keyFileId)
 		}
 		emit('close')
 		return true

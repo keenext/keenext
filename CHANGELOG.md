@@ -5,12 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 ## [Unreleased]
 ### Added
 - Admin settings in Administration → Security → KeeNext: the breach check and favicon downloads can be turned off for the whole server (#58); the page then no longer allows connections to api.pwnedpasswords.com and the server refuses favicon lookups. Key files stored in Nextcloud can be refused, so that only key files from the user's device are used (#59). Both stay allowed unless the admin changes them.
-- "Create key file" when creating a database or changing its master key writes a KeePass key file (`.keyx`, version 2.0, as KeePassXC creates them) and downloads it to the device; it is never saved to Nextcloud (#60).
+- "Create key file" when creating a database or changing its master key writes a KeePass key file (`.keyx`, version 2.0, as KeePassXC creates them) and downloads it to the device, named after the database with date and time; it is never saved to Nextcloud (#60).
 - A guide for sharing a database with a group or Team: [docs/sharing.md](docs/sharing.md) (#64).
 
 ### Changed
 - The key file chooser offers files from the device first. Choosing a key file from Nextcloud warns that the server and everyone the folder is shared with can read it, and unlocking warns when the key file lies in the same folder as the database (#61).
 - Unlocking a database warns when Nextcloud keeps no file versions, because a saved change cannot be undone then (#62).
+
+### Fixed
+- After the master key was changed, unlocking no longer offers the key file remembered for the old key.
 
 ## 0.3.0 – 2026-11-30
 ### Added

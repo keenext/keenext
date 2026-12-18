@@ -91,6 +91,18 @@ export function createKeyFile(): Promise<Uint8Array> {
 	return KdbxCredentials.createRandomKeyFile(2)
 }
 
+/**
+ * `Passwords 2026-12-18 14-05-09.keyx`. Every created key file needs a name of its own:
+ * the browser renames a download whose name is taken, and the user would then keep the
+ * file with the name shown, which is not the one the database uses.
+ */
+export function createdKeyFileName(base: string, now = new Date()): string {
+	const pad = (value: number) => String(value).padStart(2, '0')
+	const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+	const time = `${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`
+	return `${base} ${date} ${time}.keyx`
+}
+
 export function toArrayBuffer(data: ArrayBuffer | Uint8Array): ArrayBuffer {
 	if (data instanceof ArrayBuffer) {
 		return data

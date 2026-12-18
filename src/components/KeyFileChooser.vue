@@ -19,7 +19,11 @@
 				</template>
 				{{ t('keenext', 'Key file from Nextcloud') }}
 			</NcButton>
-			<NcButton v-if="createName" wide @click="create">
+			<NcButton
+				v-if="createBaseName"
+				wide
+				:disabled="creating"
+				@click="create">
 				<template #icon>
 					<NcIconSvgWrapper :path="mdiKeyPlus" />
 				</template>
@@ -55,7 +59,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import IconButton from './IconButton.vue'
-import { createKeyFile } from '@/core/database'
+import { createdKeyFileName, createKeyFile } from '@/core/database'
 import { t } from '@/l10n'
 import { downloadBlob } from '@/services/download'
 import { pickKeyFile } from '@/services/filePicker'
@@ -65,8 +69,8 @@ const props = defineProps<{
 	modelValue: KeyFileChoice | null
 	/** Folder of the database: the Nextcloud picker opens there, and a key file from it gets the stronger warning. */
 	databaseFolder?: string
-	/** File name for "Create key file"; without it the button is not offered. */
-	createName?: string
+	/** Start of the file name for "Create key file", which adds date and time; without it the button is not offered. */
+	createBaseName?: string
 	/** Warn only about a key file next to the database, for one that is already in use. */
 	quiet?: boolean
 }>()
@@ -76,6 +80,7 @@ const emit = defineEmits<{
 }>()
 
 const input = ref<HTMLInputElement>()
+const creating = ref(false)
 
 const besideDatabase = computed(() => {
 	const path = props.modelValue?.path
@@ -99,11 +104,20 @@ async function chooseLocal(event: Event): Promise<void> {
 	target.value = ''
 }
 
+/** Ignores a second click while the first is under way: each would download a key file of its own. */
 async function create(): Promise<void> {
-	const name = props.createName!
-	const data = await createKeyFile()
-	downloadBlob(name, data as Uint8Array<ArrayBuffer>, 'application/xml')
-	emit('update:modelValue', { name, data, created: true })
+	if (creating.value) {
+		return
+	}
+	creating.value = true
+	try {
+		const name = createdKeyFileName(props.createBaseName!)
+		const data = await createKeyFile()
+		downloadBlob(name, data as Uint8Array<ArrayBuffer>, 'application/xml')
+		emit('update:modelValue', { name, data, created: true })
+	} finally {
+		creating.value = false
+	}
 }
 </script>
 

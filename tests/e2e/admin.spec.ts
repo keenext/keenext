@@ -103,7 +103,7 @@ test('creates a key file that is only downloaded and opens the new database alon
 	const download = page.waitForEvent('download')
 	await dialog.getByRole('button', { name: 'Create key file' }).click()
 	const keyFile = await download
-	expect(keyFile.suggestedFilename()).toBe(`${name}.keyx`)
+	expect(keyFile.suggestedFilename()).toMatch(new RegExp(`^${name} \\d{4}-\\d{2}-\\d{2} \\d{2}-\\d{2}-\\d{2}\\.keyx$`))
 	await expect(dialog.getByText('was downloaded to this device')).toBeVisible()
 	await expect(dialog.getByText('from this device')).toBeVisible()
 
