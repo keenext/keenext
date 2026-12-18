@@ -3,6 +3,8 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the versions [Semantic Versioning](https://semver.org/). How a release is made: [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
+
+## 0.4.0 – 2026-12-18
 ### Added
 - Admin settings in Administration → Security → KeeNext: the breach check and favicon downloads can be turned off for the whole server (#58); the page then no longer allows connections to api.pwnedpasswords.com and the server refuses favicon lookups. Key files stored in Nextcloud can be refused, so that only key files from the user's device are used (#59). Both stay allowed unless the admin changes them.
 - "Create key file" when creating a database or changing its master key writes a KeePass key file (`.keyx`, version 2.0, as KeePassXC creates them) and downloads it to the device, named after the database with date and time; it is never saved to Nextcloud (#60).
@@ -89,4 +91,4 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 
 This is an alpha release. What is missing is listed in [docs/features.md](docs/features.md).
 
-[Unreleased]: https://github.com/keenext/keenext/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/keenext/keenext/compare/v0.4.0...HEAD
