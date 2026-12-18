@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 ### Fixed
 - An entry edited and saved no longer gets a copy of its own current state in the history when changes someone else saved are merged in. Times in memory had milliseconds and the saved ones whole seconds, so the saved copy counted as an older version. Deleting a history state no longer counts as a change of the entry, which brought the same copy back when merging.
 - After the master key was changed, unlocking no longer offers the key file remembered for the old key.
+- When two people change the same entry within the same second, the other change is no longer lost when merging: it goes into the entry's history (kdbxweb 3.2.0).
 
 ## 0.3.0 – 2026-11-30
 ### Added
