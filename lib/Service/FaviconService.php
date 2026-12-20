@@ -17,12 +17,13 @@ final class FaviconService {
 	public const MAX_ICON_BYTES = 262144;
 	private const MAX_PAGE_BYTES = 524288;
 	private const MAX_CANDIDATES = 5;
+	private const MAX_REDIRECTS = 5;
 	/** Seconds until a server has to answer, and between two parts of its answer. */
 	private const REQUEST_TIMEOUT = 8;
 	/**
 	 * Seconds one lookup may take over the page and all icon candidates. The request timeout
 	 * alone bounds nothing: a server that keeps sending a byte every few seconds never trips
-	 * it, and with up to six requests per lookup a user could tie up a PHP worker for hours
+	 * it, and with several requests per lookup a user could tie up a PHP worker for hours
 	 * per call by pointing an entry at such a server.
 	 */
 	public const TIME_BUDGET = 20;
@@ -160,37 +161,58 @@ final class FaviconService {
 	/**
 	 * Body of a successful response, or null on any failure, when it exceeds $limit bytes or
 	 * when it is not complete by $deadline.
+	 *
+	 * Redirects are followed here, one request per address: only a request of its own goes
+	 * through Nextcloud's check against local addresses and its DNS pinning. Guzzle's redirect
+	 * handling would skip the pinning, and passing `allow_redirects` options replaces the check
+	 * Nextcloud adds for redirect targets.
 	 */
 	private function fetch(IClient $client, string $url, int $limit, float $deadline): ?string {
-		$remaining = $deadline - $this->now();
-		if ($remaining <= 0) {
-			return null;
-		}
-		$timeout = (int)min(self::REQUEST_TIMEOUT, ceil($remaining));
-		try {
-			$response = $client->get($url, [
-				'timeout' => $timeout,
-				'stream' => true,
-				'headers' => ['Accept' => 'image/*,text/html;q=0.8,*/*;q=0.5'],
-				'allow_redirects' => ['max' => 5, 'protocols' => ['http', 'https']],
-			]);
-			if ($response->getStatusCode() !== 200) {
+		for ($redirects = 0; $redirects <= self::MAX_REDIRECTS; $redirects++) {
+			$remaining = $deadline - $this->now();
+			if ($remaining <= 0) {
 				return null;
 			}
-			$stream = $response->getBody();
-			if (!is_resource($stream)) {
+			$timeout = (int)min(self::REQUEST_TIMEOUT, ceil($remaining));
+			try {
+				$response = $client->get($url, [
+					'timeout' => $timeout,
+					'stream' => true,
+					'headers' => ['Accept' => 'image/*,text/html;q=0.8,*/*;q=0.5'],
+					'allow_redirects' => false,
+				]);
+				$status = $response->getStatusCode();
+				$stream = $response->getBody();
+			} catch (\Exception) {
 				return null;
 			}
-		} catch (\Exception) {
-			return null;
+			if ($status >= 300 && $status < 400) {
+				if (is_resource($stream)) {
+					fclose($stream);
+				}
+				$location = trim($response->getHeader('Location'));
+				$next = $location === '' ? null : self::resolve($url, $location);
+				if ($next === null) {
+					return null;
+				}
+				$url = $next;
+				continue;
+			}
+			if ($status !== 200 || !is_resource($stream)) {
+				if (is_resource($stream)) {
+					fclose($stream);
+				}
+				return null;
+			}
+			try {
+				// Has no effect on streams that are not sockets; those do not stall either.
+				stream_set_timeout($stream, $timeout);
+				return $this->read($stream, $limit, $deadline);
+			} finally {
+				fclose($stream);
+			}
 		}
-		try {
-			// Has no effect on streams that are not sockets; those do not stall either.
-			stream_set_timeout($stream, $timeout);
-			return $this->read($stream, $limit, $deadline);
-		} finally {
-			fclose($stream);
-		}
+		return null;
 	}
 
 	/**

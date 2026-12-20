@@ -18,25 +18,38 @@ class FaviconServiceTest extends TestCase {
 	/** @var list<string> */
 	private array $requested = [];
 
+	/** @var list<array<string, mixed>> options of each request, in order */
+	private array $options = [];
+
 	/** Seconds on the clock the service sees; tests move it. */
 	private float $clock = 1_700_000_000.0;
 
 	/**
-	 * @param array<string, string|int|resource> $responses body by URL (a stream to control how it arrives),
-	 *                                                      or a status code for a failed response
+	 * @param array<string, string|int|resource|array{int, string}> $responses body by URL (a stream to control how
+	 *                                                                         it arrives), a status code for a failed
+	 *                                                                         response, or [status, Location] for a redirect
 	 * @param float $secondsPerRequest how far the clock moves while a request is answered
 	 */
 	private function service(array $responses, float $secondsPerRequest = 0.0): FaviconService {
 		$client = $this->createMock(IClient::class);
-		$client->method('get')->willReturnCallback(function (string $url) use ($responses, $secondsPerRequest): IResponse {
+		$client->method('get')->willReturnCallback(function (string $url, array $options) use ($responses, $secondsPerRequest): IResponse {
 			$this->requested[] = $url;
+			$this->options[] = $options;
 			$this->clock += $secondsPerRequest;
 			$answer = $responses[$url] ?? 404;
 			if ($answer === 'throw') {
 				throw new \RuntimeException('connection refused');
 			}
 			$response = $this->createMock(IResponse::class);
-			$response->method('getStatusCode')->willReturn(is_int($answer) ? $answer : 200);
+			if (is_array($answer)) {
+				[$status, $location] = $answer;
+				$response->method('getStatusCode')->willReturn($status);
+				$response->method('getHeader')->willReturnCallback(fn (string $name): string => strtolower($name) === 'location' ? $location : '');
+				$answer = '';
+			} else {
+				$response->method('getStatusCode')->willReturn(is_int($answer) ? $answer : 200);
+				$response->method('getHeader')->willReturn('');
+			}
 			if (is_resource($answer)) {
 				$stream = $answer;
 			} else {
@@ -168,6 +181,65 @@ class FaviconServiceTest extends TestCase {
 		$icon = $service->find('https://example.org/');
 
 		$this->assertSame(self::PNG, base64_decode($icon['data'] ?? ''));
+	}
+
+	public function testFollowsRedirectsWithARequestPerAddress(): void {
+		$service = $this->service([
+			'https://example.org/' => [301, 'https://www.example.org/'],
+			'https://www.example.org/' => [302, '/home'],
+			'https://www.example.org/home' => '<link rel="icon" href="/icon.png">',
+			'https://example.org/icon.png' => [307, 'https://cdn.example/icon.png'],
+			'https://cdn.example/icon.png' => self::PNG,
+		]);
+
+		$icon = $service->find('https://example.org/');
+
+		$this->assertSame(self::PNG, base64_decode($icon['data'] ?? ''));
+		$this->assertSame([
+			'https://example.org/',
+			'https://www.example.org/',
+			'https://www.example.org/home',
+			'https://example.org/icon.png',
+			'https://cdn.example/icon.png',
+		], $this->requested);
+		// Nextcloud's client then checks every address itself; its own redirect handling would not pin DNS.
+		foreach ($this->options as $options) {
+			$this->assertFalse($options['allow_redirects']);
+		}
+	}
+
+	public function testStopsAtARedirectTheClientRefuses(): void {
+		// The client throws LocalServerException for a local target; any exception ends the lookup.
+		$service = $this->service([
+			'https://example.org/' => [302, 'http://169.254.169.254/latest/meta-data/'],
+			'http://169.254.169.254/latest/meta-data/' => 'throw',
+		]);
+
+		$this->assertNull($service->find('https://example.org/'));
+		$this->assertSame(['https://example.org/', 'http://169.254.169.254/latest/meta-data/', 'https://example.org/favicon.ico'], $this->requested);
+	}
+
+	public function testDoesNotFollowRedirectsToOtherSchemes(): void {
+		$service = $this->service([
+			'https://example.org/' => [302, 'file:///etc/passwd'],
+			'https://example.org/favicon.ico' => [302, 'gopher://example.org/'],
+		]);
+
+		$this->assertNull($service->find('https://example.org/'));
+		$this->assertSame(['https://example.org/', 'https://example.org/favicon.ico'], $this->requested);
+	}
+
+	public function testGivesUpAfterTooManyRedirects(): void {
+		$responses = [];
+		for ($i = 0; $i < 10; $i++) {
+			$responses["https://example.org/$i"] = [302, '/' . ($i + 1)];
+		}
+		$service = $this->service($responses);
+
+		$this->assertNull($service->find('https://example.org/0'));
+		// The first request and five redirects; the sixth redirect is not followed.
+		$this->assertSame(array_map(fn (int $i): string => "https://example.org/$i", range(0, 5)), array_slice($this->requested, 0, 6));
+		$this->assertNotContains('https://example.org/6', $this->requested);
 	}
 
 	public function testOnlyHttpAddressesAreFetched(): void {
