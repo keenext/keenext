@@ -701,10 +701,10 @@ function importPassmanData(db: Kdbx, target: KdbxGroup, name: string, credential
 // ---------------------------------------------------------------- JSON exports
 
 /** A parsed JSON export, ready for the synchronous `importJson`. */
-export type JsonExport
-	= | { format: 'bitwarden', data: BitwardenExport }
-		| { format: 'passwords', data: PasswordsBackup }
-		| { format: 'passman', data: PassmanCredential[], attachments: Attachment[][] }
+export type JsonExport =
+	| { format: 'bitwarden', data: BitwardenExport }
+	| { format: 'passwords', data: PasswordsBackup }
+	| { format: 'passman', data: PassmanCredential[], attachments: Attachment[][] }
 
 /**
  * Recognises Bitwarden, Nextcloud Passwords (database backup) and Passman exports

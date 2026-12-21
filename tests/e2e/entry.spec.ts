@@ -49,3 +49,23 @@ test('asks before another entry replaces an editor with unsaved changes', async 
 	await expect(details.getByRole('heading', { name: 'GitHub API (reference)' })).toBeVisible()
 	await expect(list.getByText('GitHub edited')).toHaveCount(0)
 })
+
+test('generates a passphrase into the password field', async ({ page }) => {
+	const name = seedDatabase('keepassxc-password.kdbx', `e2e-generator-${Date.now()}.kdbx`)
+	await openInFiles(page, name)
+	await unlock(page)
+	await page.getByRole('link', { name: 'Internet', exact: true }).click()
+	await page.locator('.entry-list').getByText('GitHub', { exact: true }).click()
+	await page.getByRole('button', { name: 'Edit', exact: true }).click()
+	await page.getByRole('button', { name: 'Generate password' }).click()
+
+	const dialog = page.getByRole('dialog', { name: 'Generate password' })
+	await dialog.getByText('Passphrase', { exact: true }).click()
+	const phrase = dialog.locator('.generator__value')
+	// Seven words from the EFF list, separated by spaces.
+	await expect(phrase).toHaveText(/^\S+( \S+){6}$/)
+	const generated = await phrase.textContent()
+	await dialog.getByRole('button', { name: 'Use password' }).click()
+
+	await expect(page.getByLabel('Password', { exact: true })).toHaveValue(generated!)
+})

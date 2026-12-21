@@ -5,26 +5,14 @@
 		size="normal"
 		@update:open="(open) => open || emit('close')">
 		<div class="generator">
-			<div class="generator__mode">
-				<NcCheckboxRadioSwitch
-					v-model="mode"
-					value="password"
-					type="radio"
-					name="generator-mode"
-					buttonVariant
-					buttonVariantGrouped="horizontal">
-					{{ t('keenext', 'Password') }}
-				</NcCheckboxRadioSwitch>
-				<NcCheckboxRadioSwitch
-					v-model="mode"
-					value="passphrase"
-					type="radio"
-					name="generator-mode"
-					buttonVariant
-					buttonVariantGrouped="horizontal">
-					{{ t('keenext', 'Passphrase') }}
-				</NcCheckboxRadioSwitch>
-			</div>
+			<NcRadioGroup
+				:modelValue="mode"
+				:label="t('keenext', 'What to generate')"
+				hideLabel
+				@update:modelValue="(chosen: string) => mode = chosen === 'passphrase' ? 'passphrase' : 'password'">
+				<NcRadioGroupButton value="password" :label="t('keenext', 'Password')" />
+				<NcRadioGroupButton value="passphrase" :label="t('keenext', 'Passphrase')" />
+			</NcRadioGroup>
 
 			<div class="generator__preview">
 				<code class="generator__value">{{ value }}</code>
@@ -95,6 +83,8 @@ import { mdiRefresh } from '@mdi/js'
 import { computed, reactive, ref, watch } from 'vue'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
+import NcRadioGroup from '@nextcloud/vue/components/NcRadioGroup'
+import NcRadioGroupButton from '@nextcloud/vue/components/NcRadioGroupButton'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
 import FormField from './FormField.vue'
 import IconButton from './IconButton.vue'
@@ -186,10 +176,6 @@ const buttons = computed(() => [
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
-}
-
-.generator__mode {
-	display: flex;
 }
 
 .generator__preview {
