@@ -3,6 +3,8 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the versions [Semantic Versioning](https://semver.org/). How a release is made: [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
+
+## 0.4.1 – 2026-12-22
 ### Security
 - Downloading a favicon follows redirects only to addresses the Nextcloud server may contact. A website could redirect the server's request to a local address, such as a service on the server itself or a cloud metadata endpoint, which Nextcloud refuses when asked directly; answers came back only if they looked like an image (#70).
 
@@ -93,4 +95,4 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 
 This is an alpha release. What is missing is listed in [docs/features.md](docs/features.md).
 
-[Unreleased]: https://github.com/keenext/keenext/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/keenext/keenext/compare/v0.4.1...HEAD
