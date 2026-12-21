@@ -12,9 +12,12 @@ test.afterEach(() => {
 	occ('app:enable', 'files_versions')
 })
 
-/** occ prints a boolean app config value as 0 or 1. */
+/**
+ * occ prints a boolean app config value as 0 or 1. Until the form first saves a key, it is
+ * unset (allowed) and occ would fail without a default, which ends the poll at once.
+ */
 function stored(key: string): boolean {
-	return occ('config:app:get', 'keenext', key).trim() === '1'
+	return occ('config:app:get', 'keenext', key, '--default-value=1').trim() === '1'
 }
 
 test('the admin form in the security settings stores both switches', async ({ page }) => {
