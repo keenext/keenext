@@ -319,6 +319,7 @@ OC.L10N.register(
 		"Weak": "Schwach",
 		"Weak passwords": "Schwache Passwörter",
 		"Website": "Website",
+		"What to generate": "Was erzeugt wird",
 		"Word case": "Groß-/Kleinschreibung",
 		"Word separator": "Worttrenner",
 		"Words: {count}": "Wörter: {count}",
