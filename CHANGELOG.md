@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 ### Added
 - A threat model: what KeeNext protects against crafted files, co-editors, websites reached by the favicon download, cross-site scripting, the server operator and stolen sessions, and where that protection ends: [docs/threat-model.md](docs/threat-model.md) (#67).
 
+### Fixed
+- Attachments that were added in the editor and then cancelled, or brought in by an import that failed, no longer stay in the database file. An attachment now enters the database when the entry is saved, and saving the database drops attachment data that no entry or history state uses, as KeePassXC does.
+
+### Tests
+- The binary pool takes an attachment only with its entry, deduplicates it with kdbxweb's hash, drops unused data on save, and keeps an attachment the editor added while the database was being saved.
+
 ## 0.4.1 – 2026-12-22
 ### Security
 - Downloading a favicon follows redirects only to addresses the Nextcloud server may contact. A website could redirect the server's request to a local address, such as a service on the server itself or a cloud metadata endpoint, which Nextcloud refuses when asked directly; answers came back only if they looked like an image (#70).

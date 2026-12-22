@@ -118,7 +118,7 @@ describe('CSV round trip', () => {
 		const groups = db.getDefaultGroup().groups.length
 		// The second item's folder is not a text, which the importer trips over after creating the first entry.
 		const broken = { folders: [{ id: 'f', name: 42 }], items: [{ type: 1, name: 'Fine' }, { type: 1, name: 'Broken', folderId: 'f' }] }
-		const source = await readJsonExport(db, JSON.stringify(broken))
+		const source = await readJsonExport(JSON.stringify(broken))
 		expect(() => importJson(db, db.getDefaultGroup(), 'Imported', source)).toThrow()
 		expect(db.getDefaultGroup().groups.length).toBe(groups)
 		expect([...db.getDefaultGroup().allEntries()]).toHaveLength(0)
@@ -191,7 +191,7 @@ describe('importBitwarden', () => {
 
 async function importJsonText(text: string) {
 	const db = newDatabase()
-	const result = importJson(db, db.getDefaultGroup(), 'Imported', await readJsonExport(db, text))
+	const result = importJson(db, db.getDefaultGroup(), 'Imported', await readJsonExport(text))
 	return { db, result }
 }
 
@@ -317,8 +317,8 @@ describe('readJsonExport', () => {
 	})
 
 	it('rejects other JSON', async () => {
-		await expect(readJsonExport(newDatabase(), '{"foo":1}')).rejects.toThrow('Not a JSON export')
-		await expect(readJsonExport(newDatabase(), 'not json')).rejects.toThrow('Not a JSON export')
+		await expect(readJsonExport('{"foo":1}')).rejects.toThrow('Not a JSON export')
+		await expect(readJsonExport('not json')).rejects.toThrow('Not a JSON export')
 	})
 })
 
