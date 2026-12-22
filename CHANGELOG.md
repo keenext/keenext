@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 ### Added
 - A threat model: what KeeNext protects against crafted files, co-editors, websites reached by the favicon download, cross-site scripting, the server operator and stolen sessions, and where that protection ends: [docs/threat-model.md](docs/threat-model.md) (#67).
 
+### Fixed
+- Opening the same database twice in quick succession opens one tab, not two of which only the last one could be reached.
+- An unlock that finishes after its tab was closed, or after another unlock of the same database, is dropped instead of leaving an unlocked copy behind that locking never reaches.
+- Deleting an entry or group, or emptying the recycle bin, no longer ends in an error when the database was locked while the confirmation was open; nothing is deleted then.
+
+### Tests
+- Store tests for opening and unlocking a database twice at once, and for an unlock that outlasts its tab.
+
 ## 0.4.1 – 2026-12-22
 ### Security
 - Downloading a favicon follows redirects only to addresses the Nextcloud server may contact. A website could redirect the server's request to a local address, such as a service on the server itself or a cloud metadata endpoint, which Nextcloud refuses when asked directly; answers came back only if they looked like an image (#70).
