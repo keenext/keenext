@@ -277,6 +277,7 @@ import { findEntry, findGroup, useDatabaseView } from '@/composables/useDatabase
 import {
 	applyDraft,
 	attachmentData,
+	attachmentSize,
 	changedFields,
 	createEntry,
 	deleteEntry,
@@ -348,7 +349,7 @@ const details = computed(() => {
 		tags: draft.tags,
 		expires: draft.expires,
 		expired: isExpired(current),
-		attachments: draft.attachments.map((attachment) => ({ name: attachment.name, size: attachmentData(attachment).byteLength })),
+		attachments: draft.attachments.map((attachment) => ({ name: attachment.name, size: attachmentSize(attachment) })),
 		history: current.history
 			.map((state, index) => ({
 				index,
@@ -365,7 +366,7 @@ const details = computed(() => {
 			...(current.times.usageCount ? [{ label: t('keenext', 'Times opened'), value: String(current.times.usageCount), copy: false }] : []),
 			{ label: t('keenext', 'Expires'), value: draft.expires ? formatDate(draft.expires) : t('keenext', 'No expiry date'), copy: false },
 			...(draft.excludeFromReports ? [{ label: t('keenext', 'Health check'), value: t('keenext', 'Excluded'), copy: false }] : []),
-			{ label: t('keenext', 'Attachments'), value: draft.attachments.length > 0 ? `${draft.attachments.length} (${formatSize(draft.attachments.reduce((sum, attachment) => sum + attachmentData(attachment).byteLength, 0))})` : '0', copy: false },
+			{ label: t('keenext', 'Attachments'), value: draft.attachments.length > 0 ? `${draft.attachments.length} (${formatSize(draft.attachments.reduce((sum, attachment) => sum + attachmentSize(attachment), 0))})` : '0', copy: false },
 			{ label: t('keenext', 'Entry ID'), value: uuidHex(current.uuid.id), copy: true },
 		],
 		inRecycleBin: isInRecycleBin(db, current),

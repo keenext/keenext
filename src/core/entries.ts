@@ -156,7 +156,7 @@ export function changedFields(before: EntryDraft, after: EntryDraft): EntryChang
 	if ((before.expires?.getTime() ?? null) !== (after.expires?.getTime() ?? null)) {
 		standard.push('expires')
 	}
-	const attachmentKey = (draft: EntryDraft) => draft.attachments.map((attachment) => `${attachment.name}:${attachmentData(attachment).byteLength}`).join('\n')
+	const attachmentKey = (draft: EntryDraft) => draft.attachments.map((attachment) => `${attachment.name}:${attachmentSize(attachment)}`).join('\n')
 	if (attachmentKey(before) !== attachmentKey(after)) {
 		standard.push('attachments')
 	}
@@ -399,6 +399,11 @@ export async function attachFile(db: Kdbx, draft: EntryDraft, name: string, data
 export function attachmentData(attachment: Attachment): Uint8Array {
 	const value = 'hash' in attachment.value ? attachment.value.value : attachment.value
 	return value instanceof ProtectedValue ? value.getBinary() : new Uint8Array(value)
+}
+
+/** The size without decrypting: `attachmentData` makes a plaintext copy of a protected attachment. */
+export function attachmentSize(attachment: Attachment): number {
+	return ('hash' in attachment.value ? attachment.value.value : attachment.value).byteLength
 }
 
 /**
