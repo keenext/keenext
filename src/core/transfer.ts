@@ -629,8 +629,8 @@ function dataUrlBytes(url: string | null | undefined): Uint8Array | undefined {
 	}
 }
 
-/** Attachments and file fields of each credential, added to `db`'s binary pool. */
-async function passmanAttachments(db: Kdbx, credentials: PassmanCredential[]): Promise<Attachment[][]> {
+/** Attachments and file fields of each credential; they enter the binary pool when their entry is created. */
+async function passmanAttachments(credentials: PassmanCredential[]): Promise<Attachment[][]> {
 	return Promise.all(credentials.map(async (credential) => {
 		const files = [
 			...credential.files ?? [],
@@ -640,7 +640,7 @@ async function passmanAttachments(db: Kdbx, credentials: PassmanCredential[]): P
 		for (const file of files) {
 			const data = dataUrlBytes(file.file_data)
 			if (data && file.filename) {
-				await attachFile(db, draft, file.filename, data)
+				await attachFile(draft, file.filename, data)
 			}
 		}
 		return draft.attachments
@@ -708,10 +708,9 @@ export type JsonExport =
 
 /**
  * Recognises Bitwarden, Nextcloud Passwords (database backup) and Passman exports
- * by their shape. Passman exports carry file contents; they are added to `db`'s
- * binary pool here, which is asynchronous.
+ * by their shape. Passman exports carry file contents, which are hashed here (asynchronous).
  */
-export async function readJsonExport(db: Kdbx, text: string): Promise<JsonExport> {
+export async function readJsonExport(text: string): Promise<JsonExport> {
 	let data: unknown
 	try {
 		data = JSON.parse(text)
@@ -719,7 +718,7 @@ export async function readJsonExport(db: Kdbx, text: string): Promise<JsonExport
 		data = undefined
 	}
 	if (Array.isArray(data) && data.every((item) => typeof item === 'object' && item !== null && 'credential_id' in item)) {
-		return { format: 'passman', data, attachments: await passmanAttachments(db, data) }
+		return { format: 'passman', data, attachments: await passmanAttachments(data) }
 	}
 	if (typeof data === 'object' && data !== null) {
 		if ('passwords' in data && 'version' in data) {

@@ -1,6 +1,6 @@
 import type { Kdbx, KdbxBinary, KdbxBinaryWithHash, KdbxEntry, KdbxEntryField, KdbxGroup } from 'kdbxweb'
 
-import { KdbxUuid, ProtectedValue } from 'kdbxweb'
+import { ByteUtils, CryptoEngine, KdbxUuid, ProtectedValue } from 'kdbxweb'
 
 export const StandardField = {
 	Title: 'Title',
@@ -271,7 +271,8 @@ function writeDraft(db: Kdbx, entry: KdbxEntry, draft: EntryDraft): void {
 	}
 
 	for (const attachment of draft.attachments) {
-		// A draft may hold attachments of a Kdbx instance that a sync has replaced since.
+		// The pool holds only what entries use (`saveDatabase` drops the rest): a new attachment
+		// is not in it yet, and one from an earlier Kdbx instance that a sync replaced may be gone.
 		if ('hash' in attachment.value && !db.binaries.getValueByHash(attachment.value.hash)) {
 			db.binaries.addWithHash(attachment.value)
 		}
@@ -389,11 +390,15 @@ export function restoreHistory(db: Kdbx, entry: KdbxEntry, index: number): void 
 	db.cleanup({ historyRules: true })
 }
 
-/** Adds a file to the draft; the binary is stored in the database pool right away and deduplicated by hash. */
-export async function attachFile(db: Kdbx, draft: EntryDraft, name: string, data: Uint8Array): Promise<void> {
-	const value = await db.createBinary(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer)
+/**
+ * Adds a file to the draft. It enters the database's binary pool only when the draft is
+ * applied, deduplicated by the same hash kdbxweb uses, so a cancelled edit leaves nothing behind.
+ */
+export async function attachFile(draft: EntryDraft, name: string, data: Uint8Array): Promise<void> {
+	const value = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer
+	const hash = ByteUtils.bytesToHex(await CryptoEngine.sha256(value))
 	const attachments = draft.attachments.filter((attachment) => attachment.name !== name)
-	draft.attachments = [...attachments, { name, value }]
+	draft.attachments = [...attachments, { name, value: { hash, value } }]
 }
 
 export function attachmentData(attachment: Attachment): Uint8Array {

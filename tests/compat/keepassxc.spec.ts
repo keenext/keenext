@@ -51,7 +51,7 @@ describe.runIf(hasKeepassxc)('edits made here, read by KeePassXC', () => {
 		const github = entryByTitle(db, 'GitHub')
 		const draft = { ...draftFromEntry(github), password: 'changed-here', notes: 'Neu: ✓' }
 		draft.customFields.push({ key: 'Secret answer', value: 'blue', protected: true })
-		await attachFile(db, draft, 'added.txt', new TextEncoder().encode('added here'))
+		await attachFile(draft, 'added.txt', new TextEncoder().encode('added here'))
 		applyDraft(db, github, draft)
 
 		const group = createGroup(db, db.getDefaultGroup(), 'Neu hier')
