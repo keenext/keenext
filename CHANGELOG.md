@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - A threat model: what KeeNext protects against crafted files, co-editors, websites reached by the favicon download, cross-site scripting, the server operator and stolen sessions, and where that protection ends: [docs/threat-model.md](docs/threat-model.md) (#67).
 
 ### Changed
+- The entry view and the editor read attachment sizes without decrypting the attachments, which they did on every change of the database, leaving decrypted copies in memory.
 - Development tools: fast-check 5.0.1 for property-based tests.
 
 ### Tests

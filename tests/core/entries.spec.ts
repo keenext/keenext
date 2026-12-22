@@ -6,6 +6,7 @@ import {
 	applyDraft,
 	attachFile,
 	attachmentData,
+	attachmentSize,
 	changedFields,
 	createEntry,
 	deleteEntry,
@@ -40,6 +41,13 @@ describe('reading a KeePassXC database', () => {
 		expect(draft.customFields).toContainEqual({ key: 'KP2A_URL_1', value: 'https://gist.github.com', protected: false })
 		expect(draft.attachments.map((attachment) => attachment.name)).toEqual(['notes.txt'])
 		expect(new TextDecoder().decode(attachmentData(draft.attachments[0]!))).toBe('Hello attachment ✓\n')
+	})
+
+	it('measures attachments in every form kdbxweb keeps them', () => {
+		const bytes = () => new Uint8Array([1, 2, 3, 4]).buffer
+		expect(attachmentSize({ name: 'plain', value: bytes() })).toBe(4)
+		expect(attachmentSize({ name: 'protected', value: ProtectedValue.fromBinary(bytes()) })).toBe(4)
+		expect(attachmentSize({ name: 'pooled', value: { hash: 'ab', value: ProtectedValue.fromBinary(bytes()) } })).toBe(4)
 	})
 
 	it('knows expiry', async () => {
