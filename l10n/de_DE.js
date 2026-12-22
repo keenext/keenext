@@ -124,6 +124,7 @@ OC.L10N.register(
 		"Import": "Importieren",
 		"Import anyway": "Trotzdem importieren",
 		"Import into {name}": "In {name} importieren",
+		"Import the CSV file into another password manager instead of opening it in a spreadsheet program: the values are exported unchanged, and a spreadsheet program may run one that starts with = as a formula.": "Importieren Sie die CSV-Datei in einen anderen Passwortmanager, statt sie in einer Tabellenkalkulation zu öffnen: Die Werte werden unverändert exportiert, und eine Tabellenkalkulation führt einen Wert, der mit = beginnt, unter Umständen als Formel aus.",
 		"Import {name}": "Import {name}",
 		"_Imported {count} entry_::_Imported {count} entries_": [
 			"{count} Eintrag importiert",

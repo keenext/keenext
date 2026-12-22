@@ -57,6 +57,7 @@ Protected by:
 Not covered:
 - A co-editor reading, changing or deleting entries, or changing the master key. That is what write access means; a database per audience, or read-only shares for those who only read, limit it. A key per member is not part of KDBX and not planned for 1.0.
 - A co-editor saving misleading content, such as a phishing URL in an entry.
+- Formulas in a CSV export. A title or note such as `=HYPERLINK(…)` is exported as it is, and a spreadsheet program that opens the file may run it. Escaping it would also change passwords that start with `=`, `+`, `-` or `@`, and another password manager would import them wrongly; the export dialog says to import the file, not to open it in a spreadsheet.
 - A former member who still knows the master key and can still reach the file. Removing someone means removing the share and changing the master key ([docs/sharing.md](sharing.md)).
 
 ### 3. A website reached by the favicon download
