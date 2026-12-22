@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { openableUrl } from '@/core/urls'
+import { faviconAddress, openableUrl } from '@/core/urls'
 
 describe('openableUrl', () => {
 	it('keeps web and mail links', () => {
@@ -24,5 +24,24 @@ describe('openableUrl', () => {
 	it('ignores empty and unparsable values', () => {
 		expect(openableUrl('')).toBeUndefined()
 		expect(openableUrl('http://')).toBeUndefined()
+	})
+})
+
+describe('faviconAddress', () => {
+	it('keeps site and path, drops user info, query and fragment', () => {
+		expect(faviconAddress('https://jan:secret@example.org:8443/app/login?user=jan#top')).toBe('https://example.org:8443/app/login')
+		expect(faviconAddress('example.org')).toBe('https://example.org/')
+	})
+
+	it('drops a path that placeholders filled in', () => {
+		expect(faviconAddress('https://example.org/jan/hunter2', 'https://example.org/{USERNAME}/{PASSWORD}')).toBe('https://example.org/')
+		expect(faviconAddress('https://example.org/login?p=hunter2', 'https://example.org/login?p={PASSWORD}')).toBe('https://example.org/login')
+		expect(faviconAddress('https://example.org/login', '{REF:A@I:0123456789ABCDEF0123456789ABCDEF}')).toBe('https://example.org/')
+	})
+
+	it('refuses other schemes', () => {
+		expect(faviconAddress('ftp://example.org/')).toBeUndefined()
+		expect(faviconAddress('cmd://putty.exe')).toBeUndefined()
+		expect(faviconAddress('')).toBeUndefined()
 	})
 })
