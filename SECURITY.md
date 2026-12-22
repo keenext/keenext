@@ -15,6 +15,8 @@ KeeNext decrypts `.kdbx` files in the browser; the Nextcloud server stores and s
 
 Out of scope: weaknesses in Nextcloud itself, in a browser, or on a device that is already compromised.
 
+The threats KeeNext is built against, what protects against each and where that ends: [docs/threat-model.md](docs/threat-model.md).
+
 ## Status
 
 KeeNext is alpha software. It has not been independently audited and is provided without warranty and without liability (AGPL-3.0, sections 15 and 16). Keep a backup of every database you open with it; Nextcloud's file versions are not a substitute.
