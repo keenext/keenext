@@ -50,7 +50,7 @@
 						</NcActionButton>
 						<NcActionButton
 							v-if="policy.externalRequests"
-							:disabled="!details.url || faviconBusy"
+							:disabled="!details.faviconUrl || faviconBusy"
 							closeAfterClick
 							@click="downloadFaviconForEntry">
 							<template #icon>
@@ -297,6 +297,7 @@ import { iconFor, storeIcon } from '@/core/favicons'
 import { resolvedField, resolvePlaceholders } from '@/core/placeholders'
 import { previewKind } from '@/core/preview'
 import { entryOtpUri, readTotp } from '@/core/totp'
+import { faviconAddress } from '@/core/urls'
 import { t } from '@/l10n'
 import { copySecret } from '@/services/clipboard'
 import { downloadBlob } from '@/services/download'
@@ -338,6 +339,7 @@ const details = computed(() => {
 		username: resolve(StandardField.UserName),
 		password: resolve(StandardField.Password),
 		url: resolve(StandardField.URL),
+		faviconUrl: faviconAddress(resolve(StandardField.URL), getField(current, StandardField.URL)),
 		notes: getField(current, StandardField.Notes),
 		totp: readTotp(current),
 		totpUri: entryOtpUri(current),
@@ -436,7 +438,7 @@ async function downloadFaviconForEntry(): Promise<void> {
 	const id = entry.value!.uuid.id
 	faviconBusy.value = true
 	try {
-		const icon = iconFor(view.value!.db, await downloadFavicon(details.value.url))
+		const icon = iconFor(view.value!.db, await downloadFavicon(details.value.faviconUrl!))
 		vault.change(props.database.id, (db) => {
 			const current = findEntry(db, id)
 			if (current) {

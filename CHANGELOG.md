@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 ### Added
 - A threat model: what KeeNext protects against crafted files, co-editors, websites reached by the favicon download, cross-site scripting, the server operator and stolen sessions, and where that protection ends: [docs/threat-model.md](docs/threat-model.md) (#67).
 
+### Fixed
+- Creating a database no longer waits forever when the server never answers the request for the new file's id; like every other file request it gives up after two minutes.
+
+### Security
+- Downloading a favicon sends the entry's URL with placeholders filled in only as far as the site and page: user info, query and fragment are left out, and the path as well when a placeholder fills it in. An address such as `https://example.org/login?user={USERNAME}` told the website, and the server's access logs, the user name, and `{PASSWORD}` the password. Addresses without a scheme are looked up as https, as they open.
+
 ## 0.4.1 – 2026-12-22
 ### Security
 - Downloading a favicon follows redirects only to addresses the Nextcloud server may contact. A website could redirect the server's request to a local address, such as a service on the server itself or a cloud metadata endpoint, which Nextcloud refuses when asked directly; answers came back only if they looked like an image (#70).

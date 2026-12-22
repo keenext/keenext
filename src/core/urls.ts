@@ -20,3 +20,24 @@ export function openableUrl(value: string): string | undefined {
 		return undefined
 	}
 }
+
+function webUrl(value: string): URL | undefined {
+	const href = openableUrl(value)
+	const url = href === undefined ? undefined : new URL(href)
+	return url?.protocol === 'http:' || url?.protocol === 'https:' ? url : undefined
+}
+
+/**
+ * The page a favicon lookup asks the server to fetch, from the entry's URL with placeholders
+ * resolved (`resolved`) and as stored (`raw`). Only the site and path go to the server and the
+ * website: user info, query and fragment are dropped, and the path as well when a placeholder
+ * changed it, since a placeholder can stand for any field, the password included.
+ * Undefined for anything but http(s).
+ */
+export function faviconAddress(resolved: string, raw = resolved): string | undefined {
+	const url = webUrl(resolved)
+	if (!url) {
+		return undefined
+	}
+	return url.origin + (webUrl(raw)?.pathname === url.pathname ? url.pathname : '/')
+}

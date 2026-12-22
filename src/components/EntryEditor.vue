@@ -43,7 +43,7 @@
 					v-if="policy.externalRequests"
 					:label="t('keenext', 'Download favicon')"
 					:title="t('keenext', 'Download favicon (your Nextcloud server fetches it from the website)')"
-					:disabled="!draft.url.trim() || faviconBusy"
+					:disabled="!faviconUrl || faviconBusy"
 					@click="downloadFaviconForUrl">
 					<NcLoadingIcon v-if="faviconBusy" :size="20" />
 					<NcIconSvgWrapper v-else :path="mdiImageSearchOutline" />
@@ -250,6 +250,7 @@ import { kdbxVersion } from '@/core/database'
 import { applyDraft, attachFile, createEntry, draftFromEntry, draftsEqual, emptyDraft, fieldNameProblems, isPasskeyField } from '@/core/entries'
 import { iconFor, storeIcon } from '@/core/favicons'
 import { OTP_FIELD } from '@/core/totp'
+import { faviconAddress } from '@/core/urls'
 import { t } from '@/l10n'
 import { downloadFavicon } from '@/services/favicon'
 import { policy } from '@/services/policy'
@@ -323,6 +324,7 @@ const colorFields = [
 /** A downloaded icon is only written to the database when the entry is saved. */
 const pendingIcon = ref<{ id: string, data: Uint8Array, url: string } | null>(null)
 const faviconBusy = ref(false)
+const faviconUrl = computed(() => faviconAddress(draft.url))
 
 // Leaving the editor asks first while this is set (vault.confirmDiscardEdits).
 watchEffect(() => {
@@ -344,7 +346,7 @@ async function downloadFaviconForUrl(): Promise<void> {
 	}
 	faviconBusy.value = true
 	try {
-		const icon = iconFor(db, await downloadFavicon(draft.url.trim()))
+		const icon = iconFor(db, await downloadFavicon(faviconUrl.value!))
 		if (pendingIcon.value) {
 			URL.revokeObjectURL(pendingIcon.value.url)
 		}
