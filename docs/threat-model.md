@@ -70,7 +70,7 @@ Protected by:
 - The admin can turn favicon downloads off (Administration → Security → KeeNext); the route then refuses every request.
 
 Not covered:
-- The lookup tells the Nextcloud server, and the website, which address the user asked about. Nothing else from the entry is sent.
+- The lookup tells the Nextcloud server, and the website, which address the user asked about: the entry's URL without user info, query and fragment, and without its path when placeholders fill it in. Nothing else from the entry is sent.
 - An admin who allows local addresses in Nextcloud (`allow_local_remote_servers`) allows them for favicon lookups too.
 
 ### 4. Cross-site scripting in the page
