@@ -380,12 +380,11 @@ function setTotp(uri: string): void {
 
 async function addAttachments(event: Event): Promise<void> {
 	const input = event.target as HTMLInputElement
-	const db = view.value?.db
-	if (!db || !input.files) {
+	if (!input.files) {
 		return
 	}
 	for (const file of input.files) {
-		await attachFile(db, draft, file.name, new Uint8Array(await file.arrayBuffer()))
+		await attachFile(draft, file.name, new Uint8Array(await file.arrayBuffer()))
 	}
 	draft.attachments = draft.attachments.map((attachment) => ({ name: attachment.name, value: markRaw(toRaw(attachment.value)) }))
 	input.value = ''

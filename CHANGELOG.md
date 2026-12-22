@@ -15,10 +15,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - Opening the same database twice in quick succession opens one tab, not two of which only the last one could be reached.
 - An unlock that finishes after its tab was closed, or after another unlock of the same database, is dropped instead of leaving an unlocked copy behind that locking never reaches.
 - Deleting an entry or group, or emptying the recycle bin, no longer ends in an error when the database was locked while the confirmation was open; nothing is deleted then.
+- Attachments that were added in the editor and then cancelled, or brought in by an import that failed, no longer stay in the database file. An attachment now enters the database when the entry is saved, and saving the database drops attachment data that no entry or history state uses, as KeePassXC does.
 
 ### Tests
 - Property-based test of merging against KeePassXC: two copies of a database edited at random with the app's own functions (entries and groups created, edited, moved, deleted, history states removed), merged and saved; `keepassxc-cli` has to open the result with the same groups, entries, fields and number of history states (#68). `KEENEXT_PROPERTY_RUNS` sets the number of cases (default 25).
 - Store tests for opening and unlocking a database twice at once, and for an unlock that outlasts its tab.
+- The binary pool takes an attachment only with its entry, deduplicates it with kdbxweb's hash, drops unused data on save, and keeps an attachment the editor added while the database was being saved.
 
 ## 0.4.1 – 2026-12-22
 ### Security

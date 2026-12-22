@@ -160,8 +160,12 @@ export class UnreadableSaveError extends Error {
 /**
  * Opens the result once more before returning it, so a bug in writing never replaces a
  * stored file with one that no longer opens. Costs a second key derivation per save.
+ *
+ * Drops attachment data that no entry or history state uses, such as what a failed import
+ * added. Drafts are safe: `applyDraft` puts their attachments back into the pool.
  */
 export async function saveDatabase(db: Kdbx): Promise<ArrayBuffer> {
+	db.cleanup({ binaries: true })
 	const data = await db.save()
 	try {
 		// A copy: loading may wipe the buffer it decrypts.

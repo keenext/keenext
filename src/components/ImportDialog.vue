@@ -178,7 +178,7 @@ async function run(): Promise<boolean> {
 					{ signal, kdfLimits: costlyKdf.value ? kdfLimitsAllowing(costlyKdf.value) : undefined },
 				)
 			: format.value === 'xml' ? await loadXmlDatabase(text) : undefined
-		const json = format.value === 'json' ? await readJsonExport(props.database.session!.db, text) : undefined
+		const json = format.value === 'json' ? await readJsonExport(text) : undefined
 		const name = groupName.value
 		const { result, raisedVersion } = vault.change(props.database.id, (db) => {
 			const target = targetGroup(db)
