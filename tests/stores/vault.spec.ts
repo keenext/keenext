@@ -104,6 +104,50 @@ describe('vault store: locking', () => {
 	})
 })
 
+describe('vault store: overlapping calls', () => {
+	beforeEach(async () => {
+		setActivePinia(createPinia())
+		file.data = await saveDatabase(newDatabase())
+		file.version = 0
+		vi.mocked(touchRecent).mockClear()
+	})
+
+	it('opens one tab when the file is opened twice at once', async () => {
+		const vault = useVaultStore()
+		await Promise.all([vault.openFile(1), vault.openFile(1)])
+		expect(vault.databases).toHaveLength(1)
+		expect(vault.activeId).toBe('1')
+	})
+
+	it('drops an unlock that finishes after its tab was closed and opened again', async () => {
+		const vault = useVaultStore()
+		await vault.openFile(1)
+		const unlocking = vault.unlock('1', { password: 'test' })
+		await vault.close('1')
+		await vault.openFile(1)
+		await unlocking
+		expect(vault.isUnlocked('1')).toBe(false)
+		expect(touchRecent).not.toHaveBeenCalled()
+	})
+
+	it('keeps the first session when unlocked twice at once', async () => {
+		const vault = useVaultStore()
+		await vault.openFile(1)
+		await Promise.all([vault.unlock('1', { password: 'test' }), vault.unlock('1', { password: 'test' })])
+		expect(vault.isUnlocked('1')).toBe(true)
+		expect(touchRecent).toHaveBeenCalledTimes(1)
+	})
+
+	it('reports a locked or closed database as not unlocked', async () => {
+		const vault = await unlocked()
+		expect(vault.isUnlocked('1')).toBe(true)
+		await vault.lock('1')
+		expect(vault.isUnlocked('1')).toBe(false)
+		await vault.close('1')
+		expect(vault.isUnlocked('1')).toBe(false)
+	})
+})
+
 describe('vault store: master key change', () => {
 	beforeEach(async () => {
 		setActivePinia(createPinia())
