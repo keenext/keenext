@@ -10,6 +10,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 ### Security
 - Downloading a favicon follows redirects only to addresses the Nextcloud server may contact. A website could redirect the server's request to a local address, such as a service on the server itself or a cloud metadata endpoint, which Nextcloud refuses when asked directly; answers came back only if they looked like an image (#70).
 
+### Changed
+- The switch between password and passphrase in the password generator is one labelled group ("What to generate") for screen readers; it looks as before.
+- Updated @nextcloud/files to 4.2.0, which the Files app integration uses.
+- Development tools: @nextcloud/eslint-config 9.1.0, ESLint 10.17.0, Playwright 1.66.0, Sass 1.109.0, vue-tsc 3.4.1, @types/node 24.19.5, Psalm 6.21.5.
+
+### Tests
+- The favicon lookup is tested with redirects: one request per address with Nextcloud's own redirect handling turned off, a redirect to a local address the client refuses, redirects to other schemes, and the limit of five.
+- End-to-end test that generates a passphrase into an entry's password field.
+- The end-to-end test of the admin form no longer fails when the form saves more slowly than the test first checks. CI jobs stop after 20 (frontend), 30 (end-to-end) and 15 minutes (backend) instead of GitHub's six hours.
+
 ## 0.4.0 – 2026-12-18
 ### Added
 - Admin settings in Administration → Security → KeeNext: the breach check and favicon downloads can be turned off for the whole server (#58); the page then no longer allows connections to api.pwnedpasswords.com and the server refuses favicon lookups. Key files stored in Nextcloud can be refused, so that only key files from the user's device are used (#59). Both stay allowed unless the admin changes them.
