@@ -53,7 +53,10 @@ export interface CustomField {
 	protected: boolean
 }
 
-/** `value` is an opaque handle into the database's binary pool. */
+/**
+ * `value` carries the data and its hash; a file attached in the editor enters the database's
+ * binary pool only when the draft is applied (`writeDraft`).
+ */
 export interface Attachment {
 	name: string
 	value: KdbxBinary | KdbxBinaryWithHash

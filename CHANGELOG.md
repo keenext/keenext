@@ -21,6 +21,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - Property-based test of merging against KeePassXC: two copies of a database edited at random with the app's own functions (entries and groups created, edited, moved, deleted, history states removed), merged and saved; `keepassxc-cli` has to open the result with the same groups, entries, fields and number of history states (#68). `KEENEXT_PROPERTY_RUNS` sets the number of cases (default 25).
 - Store tests for opening and unlocking a database twice at once, and for an unlock that outlasts its tab.
 - The binary pool takes an attachment only with its entry, deduplicates it with kdbxweb's hash, drops unused data on save, and keeps an attachment the editor added while the database was being saved.
+- The binary pool takes an attachment only with its entry, deduplicates it with kdbxweb's hash, drops unused data on save but keeps the attachments of history states and of entries in the recycle bin (KDBX 3.1 and 4), and brings back an attachment that an open editor still holds after a save dropped it.
 
 ## 0.4.1 – 2026-12-22
 ### Security

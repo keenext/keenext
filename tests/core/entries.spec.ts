@@ -317,17 +317,37 @@ describe('the binary pool', () => {
 		expect(new TextDecoder().decode(attachmentData({ name: 'kept.txt', value: entryByTitle(reopened, 'Entry').history[0]!.binaries.get('kept.txt')! }))).toBe('in history')
 	})
 
-	it('keeps an attachment the editor added while the database was saved', async () => {
+	it('brings back an attachment of an open draft that a save dropped meanwhile', async () => {
 		const db = newDatabase()
-		const entry = createEntry(db, db.getDefaultGroup(), { ...emptyDraft(), title: 'Entry' })
-		const draft = draftFromEntry(entry)
-		await attachFile(draft, 'new.txt', bytes('added in the editor'))
+		db.meta.historyMaxItems = 0
+		const original = emptyDraft()
+		await attachFile(original, 'a.txt', bytes('held by the editor'))
+		const entry = createEntry(db, db.getDefaultGroup(), { ...original, title: 'Entry' })
+		const draft = { ...draftFromEntry(entry), notes: 'edited in the editor' }
+		// Elsewhere the attachment is removed; without history nothing uses it, so saving drops it.
+		applyDraft(db, entry, { ...draftFromEntry(entry), attachments: [] })
 		await saveDatabase(db)
+		expect(db.binaries.getAll()).toHaveLength(0)
 
 		applyDraft(db, entry, draft)
+		const attachment = draftFromEntry(entryByTitle(await reopen(db), 'Entry')).attachments[0]!
+		expect(new TextDecoder().decode(attachmentData(attachment))).toBe('held by the editor')
+	})
+
+	it('keeps the attachments of entries in the recycle bin, in KDBX 3.1 too', async () => {
+		const db = newDatabase()
+		db.setVersion(3)
+		const draft = emptyDraft()
+		await attachFile(draft, 'a.txt', bytes('in the bin'))
+		const entry = createEntry(db, db.getDefaultGroup(), { ...draft, title: 'Binned' })
+		expect(deleteEntry(db, entry)).toBe('recycled')
+		await db.createBinary(bytes('unused').buffer)
+
 		const reopened = await reopen(db)
-		const attachment = draftFromEntry(entryByTitle(reopened, 'Entry')).attachments[0]!
-		expect(new TextDecoder().decode(attachmentData(attachment))).toBe('added in the editor')
+		expect(reopened.versionMajor).toBe(3)
+		expect(reopened.binaries.getAll()).toHaveLength(1)
+		const attachment = draftFromEntry(entryByTitle(reopened, 'Binned')).attachments[0]!
+		expect(new TextDecoder().decode(attachmentData(attachment))).toBe('in the bin')
 	})
 })
 
