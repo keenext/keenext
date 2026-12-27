@@ -39,6 +39,20 @@ describe('faviconAddress', () => {
 		expect(faviconAddress('https://example.org/login', '{REF:A@I:0123456789ABCDEF0123456789ABCDEF}')).toBe('https://example.org/')
 	})
 
+	it('looks nothing up when a placeholder changes the host name', () => {
+		const raw = 'https://{USERNAME}:{PASSWORD}@example.org/login'
+		expect(faviconAddress('https://jan:secret@example.org/login', raw)).toBe('https://example.org/login')
+		expect(faviconAddress('https://jan:k@pQ/z9@example.org/login', raw)).toBeUndefined()
+		expect(faviconAddress('https://svc/backup@example.org/', 'https://{USERNAME}@example.org/')).toBeUndefined()
+		expect(faviconAddress('https://jan.example.org/', 'https://{USERNAME}.example.org/')).toBeUndefined()
+		expect(faviconAddress('https://example.org:8443/', 'https://example.org:{S:Port}/')).toBeUndefined()
+	})
+
+	it('takes only a reference to a URL as the whole address', () => {
+		expect(faviconAddress('https://hunter2/', '{REF:P@I:0123456789ABCDEF0123456789ABCDEF}')).toBeUndefined()
+		expect(faviconAddress('https://jan/', '{USERNAME}')).toBeUndefined()
+	})
+
 	it('refuses other schemes', () => {
 		expect(faviconAddress('ftp://example.org/')).toBeUndefined()
 		expect(faviconAddress('cmd://putty.exe')).toBeUndefined()
