@@ -62,7 +62,7 @@ The key derivation settings come from the file and run before the key can be che
 
 - `tests/core`: unit tests of the core layer (Vitest, Node).
 - `tests/services`: services that can run without a browser, e.g. the Argon2 worker lifecycle against a stand-in `Worker`.
-- `tests/compat`: kdbxweb against KeePassXC-written files, checked with `keepassxc-cli`: unmodified saves, edits, cipher changes, CSV/XML export and import. The fixture source is `tests/fixtures/source.xml`; `generate.sh` builds the files.
+- `tests/compat`: kdbxweb against KeePassXC-written files, checked with `keepassxc-cli`: unmodified saves, edits, cipher changes, CSV/XML export and import, and (`merge.spec.ts`, with fast-check) merge results of random edits on two copies. The fixture source is `tests/fixtures/source.xml`; `generate.sh` builds the files.
 - `tests/l10n.spec.ts`: translations complete and consistent.
 - `tests/php`: PHPUnit for the services.
 - `tests/e2e`: Playwright against the compose Nextcloud, including edits made with `keepassxc-cli` while the database is open in the browser.

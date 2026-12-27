@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 ### Added
 - A threat model: what KeeNext protects against crafted files, co-editors, websites reached by the favicon download, cross-site scripting, the server operator and stolen sessions, and where that protection ends: [docs/threat-model.md](docs/threat-model.md) (#67).
 
+### Changed
+- Development tools: fast-check 5.0.1 for property-based tests.
+
+### Tests
+- Property-based test of merging against KeePassXC: two copies of a database edited at random with the app's own functions (entries and groups created, edited, moved, deleted, history states removed), merged and saved; `keepassxc-cli` has to open the result with the same groups, entries, fields and number of history states (#68). `KEENEXT_PROPERTY_RUNS` sets the number of cases (default 25).
+
 ## 0.4.1 – 2026-12-22
 ### Security
 - Downloading a favicon follows redirects only to addresses the Nextcloud server may contact. A website could redirect the server's request to a local address, such as a service on the server itself or a cloud metadata endpoint, which Nextcloud refuses when asked directly; answers came back only if they looked like an image (#70).
