@@ -3,7 +3,7 @@ import type { Kdbx } from 'kdbxweb'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { entryByTitle, newDatabase } from '../helpers/databases.ts'
-import { createCredentials, openDatabase, saveDatabase } from '@/core/database'
+import { createCredentials, DatabaseOpenError, openDatabase, saveDatabase, UnreadableSaveError } from '@/core/database'
 import { createEntry, emptyDraft } from '@/core/entries'
 import { ConflictError } from '@/core/session'
 import { touchRecent } from '@/services/api'
@@ -178,5 +178,21 @@ describe('vault store: master key change', () => {
 
 		expect(touchRecent).toHaveBeenLastCalledWith(1, 9)
 		await vi.waitFor(() => expect(vault.databases[0]!.keyFile).toEqual(keyFile))
+	})
+})
+
+describe('vault store: error messages', () => {
+	beforeEach(() => {
+		setActivePinia(createPinia())
+	})
+
+	it('tells a database that unpacks to too much from an unsupported one, on opening and on saving', () => {
+		const vault = useVaultStore()
+		const tooLarge = new DatabaseOpenError('too-large', 'Database too large')
+		expect(vault.describeError(tooLarge)).toBe('This database is too large: unpacked, it exceeds {size} MiB')
+		expect(vault.describeError(new UnreadableSaveError({ cause: tooLarge })))
+			.toBe('Unpacked, the database would exceed {size} MiB, so the file was left unchanged. Remove large attachments to save it.')
+		expect(vault.describeError(new UnreadableSaveError({ cause: new DatabaseOpenError('corrupt', 'x') })))
+			.toBe('The saved version could not be opened again, so the file was left unchanged')
 	})
 })

@@ -7,7 +7,7 @@ import { showConfirmation, showError, showInfo, showSuccess } from '@nextcloud/d
 import { defineStore } from 'pinia'
 import { computed, markRaw, ref } from 'vue'
 import { useSettingsStore } from './settings.ts'
-import { createCredentials, createDatabase, DatabaseOpenError, saveDatabase, UnreadableSaveError } from '@/core/database'
+import { createCredentials, createDatabase, DatabaseOpenError, MAX_DECOMPRESSED_BYTES, saveDatabase, UnreadableSaveError } from '@/core/database'
 import { DatabaseSession } from '@/core/session'
 import { t } from '@/l10n'
 import { getFileInfo, getRecent, touchRecent } from '@/services/api'
@@ -48,6 +48,7 @@ function describeError(error: unknown): string {
 			case 'invalid-key': return t('keenext', 'Wrong password or key file')
 			case 'corrupt': return t('keenext', 'The file is not a valid KeePass database')
 			case 'unsupported': return t('keenext', 'This database format is not supported')
+			case 'too-large': return t('keenext', 'This database is too large: unpacked, it exceeds {size} MiB', { size: MAX_DECOMPRESSED_BYTES / 1024 ** 2 })
 			case 'costly-kdf': return t('keenext', 'This database asks for an unusually expensive key derivation')
 		}
 	}
@@ -62,6 +63,9 @@ function describeError(error: unknown): string {
 		}
 	}
 	if (error instanceof UnreadableSaveError) {
+		if (error.cause instanceof DatabaseOpenError && error.cause.reason === 'too-large') {
+			return t('keenext', 'Unpacked, the database would exceed {size} MiB, so the file was left unchanged. Remove large attachments to save it.', { size: MAX_DECOMPRESSED_BYTES / 1024 ** 2 })
+		}
 		return t('keenext', 'The saved version could not be opened again, so the file was left unchanged')
 	}
 	return error instanceof Error ? error.message : String(error)

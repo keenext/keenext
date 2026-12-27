@@ -1,22 +1,24 @@
-import type { Kdbx } from 'kdbxweb'
-
-import { BinaryStream } from 'kdbxweb'
-import { describe, expect, it } from 'vitest'
+import { BinaryStream, ByteUtils, Consts, Kdbx, KdbxError } from 'kdbxweb'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FAST_KDF, newDatabase } from '../helpers/databases.ts'
 import {
 	CostlyKdfError,
 	createCredentials,
 	createdKeyFileName,
 	createKeyFile,
+	DatabaseOpenError,
 	DEFAULT_KDF_LIMITS,
 	kdfLimitsAllowing,
+	MAX_DECOMPRESSED_BYTES,
 	openDatabase,
 	prepareCredentials,
 	readKdf,
 	saveDatabase,
 	setCredentials,
 	setKdf,
+	UnreadableSaveError,
 } from '@/core/database'
+import { loadXmlDatabase } from '@/core/transfer'
 
 const credentials = () => createCredentials({ password: 'test' })
 
@@ -65,6 +67,63 @@ describe('key derivation limits', () => {
 		controller.abort()
 		await expect(openDatabase(await kdbx3File(1000), credentials(), { signal: controller.signal }))
 			.rejects.toMatchObject({ name: 'AbortError' })
+	})
+})
+
+describe('decompression limit', () => {
+	const MiB = 1024 ** 2
+
+	afterEach(() => {
+		vi.restoreAllMocks()
+	})
+
+	/** A file far smaller than the attachment of zeros it unpacks to. */
+	async function compressedFile(size: number): Promise<ArrayBuffer> {
+		const db = newDatabase()
+		db.createEntry(db.getDefaultGroup()).binaries.set('zeros.bin', await db.createBinary(new ArrayBuffer(size)))
+		return saveDatabase(db)
+	}
+
+	async function gzip(data: Uint8Array<ArrayBuffer>): Promise<Uint8Array> {
+		return new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer())
+	}
+
+	it('refuses a file that unpacks to more than the limit', async () => {
+		const file = await compressedFile(2 * MiB)
+		expect(file.byteLength).toBeLessThan(MiB)
+		const error = await openDatabase(file, credentials(), { maxDecompressedBytes: MiB }).catch((cause: unknown) => cause)
+		expect(error).toBeInstanceOf(DatabaseOpenError)
+		expect((error as DatabaseOpenError).reason).toBe('too-large')
+
+		await expect(openDatabase(file, credentials())).resolves.toBeInstanceOf(Kdbx)
+	})
+
+	it('refuses an XML import that unpacks to more than the limit', async () => {
+		const db = newDatabase()
+		db.setVersion(3)
+		db.createEntry(db.getDefaultGroup()).binaries.set('one.bin', await db.createBinary(new ArrayBuffer(1)))
+		const zeros = ByteUtils.bytesToBase64(await gzip(new Uint8Array(2 * MiB)))
+		const xml = (await db.saveXml()).replace(/<Binaries>[\s\S]*?<\/Binaries>/, `<Binaries><Binary ID="0" Compressed="True">${zeros}</Binary></Binaries>`)
+		expect(xml).toContain(zeros)
+		const error = await loadXmlDatabase(xml, MiB).catch((cause: unknown) => cause)
+		expect((error as DatabaseOpenError).reason).toBe('too-large')
+		await expect(loadXmlDatabase(xml)).resolves.toBeInstanceOf(Kdbx)
+	})
+
+	it('refuses to save what would not open again because it unpacks to too much', async () => {
+		vi.spyOn(Kdbx, 'load').mockRejectedValueOnce(
+			new KdbxError(Consts.ErrorCodes.Unsupported, `decompressed data exceeds the limit of ${MAX_DECOMPRESSED_BYTES} bytes`),
+		)
+		const error = await saveDatabase(newDatabase()).catch((cause: unknown) => cause)
+		expect(error).toBeInstanceOf(UnreadableSaveError)
+		expect(((error as UnreadableSaveError).cause as DatabaseOpenError).reason).toBe('too-large')
+	})
+
+	it('still reports other unsupported content as such', async () => {
+		const file = await saveDatabase(newDatabase())
+		vi.spyOn(Kdbx, 'load').mockRejectedValueOnce(new KdbxError(Consts.ErrorCodes.Unsupported, 'cipher'))
+		const error = await openDatabase(file, credentials()).catch((cause: unknown) => cause)
+		expect((error as DatabaseOpenError).reason).toBe('unsupported')
 	})
 })
 

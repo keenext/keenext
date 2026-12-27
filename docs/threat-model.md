@@ -35,6 +35,7 @@ Someone gives a user a `.kdbx` file, or replaces one in a shared folder. Without
 
 Protected by:
 - Key derivation settings are read from the header before anything is derived. Above `DEFAULT_KDF_LIMITS` (1 billion AES-KDF rounds; Argon2 memory × iterations above 32 GiB) unlocking and importing ask first (`CostlyKdfWarning`), and background syncs accept nothing costlier than what was confirmed or what the open database uses. Argon2 runs in a worker that is terminated when the user cancels.
+- One file unpacks to at most 256 MiB (`MAX_DECOMPRESSED_BYTES`): the GZip-compressed content and all compressed attachments together, checked while unpacking. This covers opening, background syncs and imports, KeePass XML included, which needs no key. A save that would unpack to more is refused, so that the stored file keeps opening.
 - The parser is kdbxweb (our fork). It checks the integrity of the header and of every data block (HMACs in KDBX 4, hashes in KDBX 3.1) before it parses the XML, with the browser's `DOMParser`, which loads no external entities or DTDs.
 - Content runs in linear time where a crafted value could make it slow: tags, wildcard search, placeholders (at most 10 levels and 100 replacements per field), TOTP (at most 10 digits).
 - A file that holds an entry or group twice is repaired when opened, so merging keeps working (`core/repair.ts`).
@@ -50,7 +51,7 @@ Everyone who can unlock a shared database has the master key and can read and ch
 Protected by:
 - Values from the file are shown as text, never as HTML: there is no `v-html` in the code. Entry URLs become links only through `openableUrl()` (`core/urls.ts`), which accepts web, mail, phone, ftp and ssh addresses and rejects `javascript:`, `data:` and `cmd://`.
 - Attachments are previewed only as raster images (PNG, JPEG, GIF, WebP, AVIF, BMP, ICO, up to 20 MB) or as plain text (up to 1 MB). SVG and HTML are never rendered; other files are only downloaded, never opened in the page.
-- Content that would freeze the tab is defused as in (1), so a co-editor cannot lock the others out of the database.
+- Content that would freeze or crash the tab, such as costly key derivation settings or data that unpacks to gigabytes, is handled as in (1): confirmed first or refused. The others may not be able to open that version, but their tabs keep working and an earlier version can be restored from the file versions (below).
 - Concurrent saves are merged, not overwritten: a save is conditional on the file's ETag, and on a conflict the session merges the other version in. An entry changed after someone else deleted it is kept, and an entry's earlier states go into its history.
 - Nextcloud's file versions keep earlier states of the file. Unlocking warns if the Versions app is turned off.
 
