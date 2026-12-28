@@ -3,13 +3,16 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the versions [Semantic Versioning](https://semver.org/). How a release is made: [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
+
+## 0.4.2 – 2026-12-28
 ### Added
 - A threat model: what KeeNext protects against crafted files, co-editors, websites reached by the favicon download, cross-site scripting, the server operator and stolen sessions, and where that protection ends: [docs/threat-model.md](docs/threat-model.md) (#67).
 
 ### Changed
 - The entry view and the editor read attachment sizes without decrypting the attachments, which they did on every change of the database, leaving decrypted copies in memory.
 - The CSV export says to import the file into another password manager rather than open it in a spreadsheet program, which may run a value that starts with `=` as a formula. Values stay unchanged, so passwords starting with `=` or `+` import correctly; the threat model lists the case.
-- Development tools: fast-check 5.0.1 for property-based tests.
+- Updated Vue to 3.5.48, @nextcloud/files to 4.2.1, @nextcloud/l10n to 3.5.0 and axios, which the Nextcloud libraries use for requests, to 1.23.0.
+- Development tools: fast-check 5.0.1 for property-based tests, Playwright 1.66.1, @vitejs/plugin-vue 6.1.2, vue-tsc 3.4.3, browserslist 4.30.0, nextcloud/ocp (stable33) of 2026-12-15; in CI setup-php 2.41.0 and upload-pages-artifact 5.0.1.
 - Updated kdbxweb (our fork) to 3.3.0, which brings the decompression limit and two merge fixes: merging the same version twice without saving in between no longer drops the other side's edit from an entry's history, and groups the two sides moved into each other stay where the first merge put them. fflate, which unpacks the data, is updated to 0.8.4.
 - A database that unpacks to more than 256 MiB no longer opens, even if it did before. KDBX 3.1 stores attachments as text inside the content, where they count from a third more up to more than twice their size, so such a file can reach the limit with about 110 MiB of attachments.
 
@@ -132,4 +135,4 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 
 This is an alpha release. What is missing is listed in [docs/features.md](docs/features.md).
 
-[Unreleased]: https://github.com/keenext/keenext/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/keenext/keenext/compare/v0.4.2...HEAD
