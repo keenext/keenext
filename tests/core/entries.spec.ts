@@ -1,3 +1,5 @@
+import type { Kdbx, KdbxBinaryWithHash } from 'kdbxweb'
+
 import { ProtectedValue } from 'kdbxweb'
 import { describe, expect, it } from 'vitest'
 import { entryByTitle, newDatabase, openRichFixture } from '../helpers/databases.ts'
@@ -153,7 +155,7 @@ describe('editing', () => {
 		const draft = draftFromEntry(entry)
 		draft.customFields = [{ key: 'PIN', value: '0000', protected: true }]
 		draft.attachments = []
-		await attachFile(db, draft, 'key.pem', new TextEncoder().encode('-----BEGIN-----'))
+		await attachFile(draft, 'key.pem', new TextEncoder().encode('-----BEGIN-----'))
 		applyDraft(db, entry, draft)
 
 		expect([...entry.fields.keys()].sort()).toEqual(['Notes', 'PIN', 'Password', 'Title', 'URL', 'UserName'])
@@ -272,7 +274,7 @@ describe('drafts across database instances', () => {
 	it('keeps attachments taken from an instance that was replaced by a sync', async () => {
 		const before = await openRichFixture()
 		const draft = draftFromEntry(entryByTitle(before, 'GitHub'))
-		await attachFile(before, draft, 'new.txt', new TextEncoder().encode('only in the old instance'))
+		await attachFile(draft, 'new.txt', new TextEncoder().encode('only in the old instance'))
 
 		const after = await openRichFixture()
 		applyDraft(after, entryByTitle(after, 'GitHub'), draft)
@@ -280,6 +282,72 @@ describe('drafts across database instances', () => {
 
 		const attachment = draftFromEntry(entryByTitle(reopened, 'GitHub')).attachments.find((candidate) => candidate.name === 'new.txt')!
 		expect(new TextDecoder().decode(attachmentData(attachment))).toBe('only in the old instance')
+	})
+})
+
+describe('the binary pool', () => {
+	const bytes = (text: string) => new TextEncoder().encode(text)
+	const reopen = async (db: Kdbx) => openDatabase(await saveDatabase(db), createCredentials({ password: 'test' }))
+
+	it('takes an attachment only when its draft is applied, deduplicated as kdbxweb does', async () => {
+		const db = newDatabase()
+		const draft = emptyDraft()
+		await attachFile(draft, 'a.txt', bytes('same content'))
+		expect(db.binaries.getAll()).toHaveLength(0)
+
+		createEntry(db, db.getDefaultGroup(), { ...draft, title: 'One' })
+		const again = emptyDraft()
+		await attachFile(again, 'b.txt', bytes('same content'))
+		createEntry(db, db.getDefaultGroup(), { ...again, title: 'Two' })
+		expect(db.binaries.getAll()).toHaveLength(1)
+		expect((await db.createBinary(bytes('same content').buffer)).hash).toBe((draft.attachments[0]!.value as KdbxBinaryWithHash).hash)
+	})
+
+	it('drops on save what no entry or history state uses', async () => {
+		const db = newDatabase()
+		const draft = emptyDraft()
+		await attachFile(draft, 'kept.txt', bytes('in history'))
+		const entry = createEntry(db, db.getDefaultGroup(), { ...draft, title: 'Entry' })
+		applyDraft(db, entry, { ...draftFromEntry(entry), attachments: [] })
+		await db.createBinary(bytes('left by a failed import').buffer)
+
+		const reopened = await reopen(db)
+		expect(db.binaries.getAll()).toHaveLength(1)
+		expect(reopened.binaries.getAll()).toHaveLength(1)
+		expect(new TextDecoder().decode(attachmentData({ name: 'kept.txt', value: entryByTitle(reopened, 'Entry').history[0]!.binaries.get('kept.txt')! }))).toBe('in history')
+	})
+
+	it('brings back an attachment of an open draft that a save dropped meanwhile', async () => {
+		const db = newDatabase()
+		db.meta.historyMaxItems = 0
+		const original = emptyDraft()
+		await attachFile(original, 'a.txt', bytes('held by the editor'))
+		const entry = createEntry(db, db.getDefaultGroup(), { ...original, title: 'Entry' })
+		const draft = { ...draftFromEntry(entry), notes: 'edited in the editor' }
+		// Elsewhere the attachment is removed; without history nothing uses it, so saving drops it.
+		applyDraft(db, entry, { ...draftFromEntry(entry), attachments: [] })
+		await saveDatabase(db)
+		expect(db.binaries.getAll()).toHaveLength(0)
+
+		applyDraft(db, entry, draft)
+		const attachment = draftFromEntry(entryByTitle(await reopen(db), 'Entry')).attachments[0]!
+		expect(new TextDecoder().decode(attachmentData(attachment))).toBe('held by the editor')
+	})
+
+	it('keeps the attachments of entries in the recycle bin, in KDBX 3.1 too', async () => {
+		const db = newDatabase()
+		db.setVersion(3)
+		const draft = emptyDraft()
+		await attachFile(draft, 'a.txt', bytes('in the bin'))
+		const entry = createEntry(db, db.getDefaultGroup(), { ...draft, title: 'Binned' })
+		expect(deleteEntry(db, entry)).toBe('recycled')
+		await db.createBinary(bytes('unused').buffer)
+
+		const reopened = await reopen(db)
+		expect(reopened.versionMajor).toBe(3)
+		expect(reopened.binaries.getAll()).toHaveLength(1)
+		const attachment = draftFromEntry(entryByTitle(reopened, 'Binned')).attachments[0]!
+		expect(new TextDecoder().decode(attachmentData(attachment))).toBe('in the bin')
 	})
 })
 
