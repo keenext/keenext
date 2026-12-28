@@ -64,7 +64,7 @@ function describeError(error: unknown): string {
 	}
 	if (error instanceof UnreadableSaveError) {
 		if (error.cause instanceof DatabaseOpenError && error.cause.reason === 'too-large') {
-			return t('keenext', 'Unpacked, the database would exceed {size} MiB, so the file was left unchanged. Remove large attachments to save it.', { size: MAX_DECOMPRESSED_BYTES / 1024 ** 2 })
+			return t('keenext', 'Unpacked, the database would exceed {size} MiB, so the file was left unchanged. To save it, remove large attachments, also from the history of their entries and from the recycle bin.', { size: MAX_DECOMPRESSED_BYTES / 1024 ** 2 })
 		}
 		return t('keenext', 'The saved version could not be opened again, so the file was left unchanged')
 	}

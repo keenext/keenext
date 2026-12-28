@@ -191,7 +191,7 @@ describe('vault store: error messages', () => {
 		const tooLarge = new DatabaseOpenError('too-large', 'Database too large')
 		expect(vault.describeError(tooLarge)).toBe('This database is too large: unpacked, it exceeds {size} MiB')
 		expect(vault.describeError(new UnreadableSaveError({ cause: tooLarge })))
-			.toBe('Unpacked, the database would exceed {size} MiB, so the file was left unchanged. Remove large attachments to save it.')
+			.toBe('Unpacked, the database would exceed {size} MiB, so the file was left unchanged. To save it, remove large attachments, also from the history of their entries and from the recycle bin.')
 		expect(vault.describeError(new UnreadableSaveError({ cause: new DatabaseOpenError('corrupt', 'x') })))
 			.toBe('The saved version could not be opened again, so the file was left unchanged')
 	})

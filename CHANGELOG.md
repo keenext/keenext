@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - The CSV export says to import the file into another password manager rather than open it in a spreadsheet program, which may run a value that starts with `=` as a formula. Values stay unchanged, so passwords starting with `=` or `+` import correctly; the threat model lists the case.
 - Development tools: fast-check 5.0.1 for property-based tests.
 - Updated kdbxweb (our fork) to 3.3.0, which brings the decompression limit and two merge fixes: merging the same version twice without saving in between no longer drops the other side's edit from an entry's history, and groups the two sides moved into each other stay where the first merge put them. fflate, which unpacks the data, is updated to 0.8.4.
+- A database that unpacks to more than 256 MiB no longer opens, even if it did before. KDBX 3.1 stores attachments as text inside the content, where they count from a third more up to more than twice their size, so such a file can reach the limit with about 110 MiB of attachments.
 
 ### Fixed
 - Opening the same database twice in quick succession opens one tab, not two of which only the last one could be reached.
