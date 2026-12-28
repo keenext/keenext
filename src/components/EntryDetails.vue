@@ -503,7 +503,7 @@ async function remove(): Promise<void> {
 			labelReject: t('keenext', 'Cancel'),
 			severity: 'warning',
 		})
-		if (!confirmed) {
+		if (!confirmed || !vault.isUnlocked(props.database.id)) {
 			return
 		}
 	}

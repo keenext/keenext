@@ -10,8 +10,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - The entry view and the editor read attachment sizes without decrypting the attachments, which they did on every change of the database, leaving decrypted copies in memory.
 - Development tools: fast-check 5.0.1 for property-based tests.
 
+### Fixed
+- Opening the same database twice in quick succession opens one tab, not two of which only the last one could be reached.
+- An unlock that finishes after its tab was closed, or after another unlock of the same database, is dropped instead of leaving an unlocked copy behind that locking never reaches.
+- Deleting an entry or group, or emptying the recycle bin, no longer ends in an error when the database was locked while the confirmation was open; nothing is deleted then.
+
 ### Tests
 - Property-based test of merging against KeePassXC: two copies of a database edited at random with the app's own functions (entries and groups created, edited, moved, deleted, history states removed), merged and saved; `keepassxc-cli` has to open the result with the same groups, entries, fields and number of history states (#68). `KEENEXT_PROPERTY_RUNS` sets the number of cases (default 25).
+- Store tests for opening and unlocking a database twice at once, and for an unlock that outlasts its tab.
 
 ## 0.4.1 – 2026-12-22
 ### Security

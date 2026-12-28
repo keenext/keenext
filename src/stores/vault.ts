@@ -131,27 +131,27 @@ export const useVaultStore = defineStore('vault', () => {
 	/** Adds a (locked) tab for the file, or switches to it if already open. */
 	async function openFile(fileId: number): Promise<void> {
 		const id = String(fileId)
-		if (databases.value.some((database) => database.id === id)) {
-			activeId.value = id
-			return
+		const isOpen = () => databases.value.some((database) => database.id === id)
+		const info = isOpen() ? undefined : await getFileInfo(fileId)
+		// Checked again: a second click may have opened the file while this one waited.
+		if (info && !isOpen()) {
+			const remembered = recent.value.find((file) => file.fileId === fileId)
+			databases.value.push({
+				id,
+				fileId,
+				name: info.name,
+				path: info.path,
+				writable: info.writable,
+				session: null,
+				revision: 0,
+				dirty: false,
+				saving: false,
+				keyFile: remembered?.keyFile ?? null,
+				selectedGroup: null,
+				selectedEntry: null,
+				query: '',
+			})
 		}
-		const info = await getFileInfo(fileId)
-		const remembered = recent.value.find((file) => file.fileId === fileId)
-		databases.value.push({
-			id,
-			fileId,
-			name: info.name,
-			path: info.path,
-			writable: info.writable,
-			session: null,
-			revision: 0,
-			dirty: false,
-			saving: false,
-			keyFile: remembered?.keyFile ?? null,
-			selectedGroup: null,
-			selectedEntry: null,
-			query: '',
-		})
 		activeId.value = id
 	}
 
@@ -159,6 +159,10 @@ export const useVaultStore = defineStore('vault', () => {
 		const database = find(id)
 		const storage = new NextcloudFileStorage(database.fileId, database.path)
 		const session = await DatabaseSession.open(storage, createCredentials(input), options)
+		if (!databases.value.includes(database) || database.session) {
+			// Closed, or unlocked by another call, while the key was derived.
+			return
+		}
 		database.session = markRaw(session)
 		database.selectedGroup ??= session.db.getDefaultGroup().uuid.id
 		refresh(database)
@@ -265,6 +269,14 @@ export const useVaultStore = defineStore('vault', () => {
 
 	function search(id: string, query: string): void {
 		find(id).query = query
+	}
+
+	/**
+	 * For an action that waited for the user, such as a confirmation: locking does not
+	 * wait for open dialogs, and `change` throws on a locked database.
+	 */
+	function isUnlocked(id: string): boolean {
+		return Boolean(databases.value.find((database) => database.id === id)?.session)
 	}
 
 	/**
@@ -388,6 +400,7 @@ export const useVaultStore = defineStore('vault', () => {
 		select,
 		selectAsking,
 		search,
+		isUnlocked,
 		change,
 		save,
 		sync,
