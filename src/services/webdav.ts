@@ -91,6 +91,7 @@ async function propfindFileId(path: string): Promise<number> {
 		headers: { Depth: '0', 'Content-Type': 'application/xml' },
 		data: '<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns"><d:prop><oc:fileid/></d:prop></d:propfind>',
 		responseType: 'text',
+		timeout: READ_TIMEOUT,
 	})
 	const id = Number.parseInt(/<oc:fileid>(\d+)<\/oc:fileid>/.exec(response.data)?.[1] ?? '', 10)
 	if (!Number.isFinite(id)) {
