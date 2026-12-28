@@ -13,7 +13,7 @@ Not every commit is a release. Only a tagged commit on `main` is, and the tag `v
 `CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), with one deviation: release headings are `## X.Y.Z – YYYY-MM-DD` without brackets, because the App Store reads the changelog of a release from a heading that starts with the version number. The shipped app contains the file.
 
 - User-visible changes go under `## [Unreleased]` in the same pull request that makes them, grouped as Added, Changed, Deprecated, Removed, Fixed or Security.
-- Internal changes (tests, CI, refactoring, dependency bumps) are left out.
+- Dependency updates go under Changed: libraries the app ships by name, development tools and CI actions in one line. New or changed tests and CI go under a Tests section after the others. Refactoring is left out.
 - A change that affects how data is handled, such as key derivation, merge behaviour or what leaves the browser, is always listed, as Security if it closes a hole.
 
 ## Cutting a release
