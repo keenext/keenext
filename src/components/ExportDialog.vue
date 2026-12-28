@@ -18,6 +18,9 @@
 				name="export-format">
 				{{ t('keenext', 'CSV (KeePassXC columns: no attachments, history or custom attributes)') }}
 			</NcCheckboxRadioSwitch>
+			<NcNoteCard v-if="format === 'csv'" type="info">
+				{{ t('keenext', 'Import the CSV file into another password manager instead of opening it in a spreadsheet program: the values are exported unchanged, and a spreadsheet program may run one that starts with = as a formula.') }}
+			</NcNoteCard>
 			<NcNoteCard type="warning">
 				{{ t('keenext', 'The export contains all passwords unencrypted. It is downloaded to this device only; delete it when you no longer need it.') }}
 			</NcNoteCard>

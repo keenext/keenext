@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 
 ### Changed
 - The entry view and the editor read attachment sizes without decrypting the attachments, which they did on every change of the database, leaving decrypted copies in memory.
+- The CSV export says to import the file into another password manager rather than open it in a spreadsheet program, which may run a value that starts with `=` as a formula. Values stay unchanged, so passwords starting with `=` or `+` import correctly; the threat model lists the case.
 - Development tools: fast-check 5.0.1 for property-based tests.
 
 ### Fixed
