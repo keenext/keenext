@@ -18,7 +18,7 @@ export interface CredentialsInput {
 	keyFile?: Uint8Array
 }
 
-export type OpenErrorReason = 'invalid-key' | 'corrupt' | 'unsupported' | 'costly-kdf' | 'unknown'
+export type OpenErrorReason = 'invalid-key' | 'corrupt' | 'unsupported' | 'too-large' | 'costly-kdf' | 'unknown'
 
 export class DatabaseOpenError extends Error {
 	constructor(readonly reason: OpenErrorReason, message: string, options?: { cause?: unknown }) {
@@ -64,6 +64,13 @@ export function kdfLimitsAllowing(kdf: Kdf, limits: KdfLimits = DEFAULT_KDF_LIMI
 		: { ...limits, argon2Work: Math.max(limits.argon2Work, kdf.memory * kdf.iterations) }
 }
 
+/**
+ * What one load may decompress: the GZip payload and all compressed attachments together.
+ * A file of a few kilobytes can otherwise expand to gigabytes and crash the tab, and in a
+ * shared database every co-editor can write one.
+ */
+export const MAX_DECOMPRESSED_BYTES = 256 * 1024 * 1024
+
 /** The key derivation a file asks for, read from its header; undefined if the header does not parse. */
 export function readKdf(data: ArrayBuffer | Uint8Array): Kdf | undefined {
 	try {
@@ -78,6 +85,8 @@ export interface OpenOptions {
 	/** Aborting stops the key derivation; the promise then rejects with the signal's reason. */
 	signal?: AbortSignal
 	kdfLimits?: KdfLimits
+	/** Defaults to MAX_DECOMPRESSED_BYTES. */
+	maxDecompressedBytes?: number
 }
 
 export function createCredentials({ password, keyFile }: CredentialsInput): KdbxCredentials {
@@ -115,7 +124,7 @@ export function toArrayBuffer(data: ArrayBuffer | Uint8Array): ArrayBuffer {
 export async function openDatabase(
 	data: ArrayBuffer | Uint8Array,
 	credentials: KdbxCredentials,
-	{ signal, kdfLimits = DEFAULT_KDF_LIMITS }: OpenOptions = {},
+	{ signal, kdfLimits = DEFAULT_KDF_LIMITS, maxDecompressedBytes = MAX_DECOMPRESSED_BYTES }: OpenOptions = {},
 ): Promise<Kdbx> {
 	const kdf = readKdf(data)
 	if (kdf && exceedsKdfLimits(kdf, kdfLimits)) {
@@ -123,7 +132,7 @@ export async function openDatabase(
 	}
 	await credentials.ready
 	try {
-		return await Kdbx.load(toArrayBuffer(data), credentials, { signal })
+		return await Kdbx.load(toArrayBuffer(data), credentials, { signal, maxDecompressedBytes })
 	} catch (error) {
 		if (signal?.aborted) {
 			throw error
@@ -132,7 +141,7 @@ export async function openDatabase(
 	}
 }
 
-function classifyOpenError(error: unknown): DatabaseOpenError {
+export function classifyOpenError(error: unknown): DatabaseOpenError {
 	if (error instanceof KdbxError) {
 		switch (error.code) {
 			case Consts.ErrorCodes.InvalidKey:
@@ -140,8 +149,13 @@ function classifyOpenError(error: unknown): DatabaseOpenError {
 			case Consts.ErrorCodes.BadSignature:
 			case Consts.ErrorCodes.FileCorrupt:
 				return new DatabaseOpenError('corrupt', `Not a valid KeePass database: ${error.message}`, { cause: error })
-			case Consts.ErrorCodes.InvalidVersion:
 			case Consts.ErrorCodes.Unsupported:
+				// kdbxweb reports the decompression limit with this code and only this message
+				if (error.message.includes('decompressed data exceeds the limit')) {
+					return new DatabaseOpenError('too-large', `Database too large: ${error.message}`, { cause: error })
+				}
+				return new DatabaseOpenError('unsupported', `Unsupported database format: ${error.message}`, { cause: error })
+			case Consts.ErrorCodes.InvalidVersion:
 				return new DatabaseOpenError('unsupported', `Unsupported database format: ${error.message}`, { cause: error })
 		}
 	}

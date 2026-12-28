@@ -3,6 +3,7 @@ import type { Attachment, CustomField, EntryDraft } from './entries.ts'
 import type { TotpAlgorithm, TotpConfig } from './totp.ts'
 
 import { Kdbx as KdbxClass, KdbxCredentials, ProtectedValue } from 'kdbxweb'
+import { classifyOpenError, MAX_DECOMPRESSED_BYTES } from './database.ts'
 import { attachFile, createEntry, emptyDraft, getField, isInRecycleBin, recycleBin, StandardField } from './entries.ts'
 import { iconForVersion } from './favicons.ts'
 import { base32Decode, buildOtpUri, entryOtpUri, OTP_FIELD } from './totp.ts'
@@ -789,6 +790,10 @@ export function importDatabase(db: Kdbx, target: KdbxGroup, name: string, source
 }
 
 /** Reads a KeePass 2 XML export (KeePass, KeePassXC) for `importDatabase`. */
-export function loadXmlDatabase(text: string): Promise<Kdbx> {
-	return KdbxClass.loadXml(text, new KdbxCredentials(ProtectedValue.fromString('')))
+export async function loadXmlDatabase(text: string, maxDecompressedBytes = MAX_DECOMPRESSED_BYTES): Promise<Kdbx> {
+	try {
+		return await KdbxClass.loadXml(text, new KdbxCredentials(ProtectedValue.fromString('')), { maxDecompressedBytes })
+	} catch (error) {
+		throw classifyOpenError(error)
+	}
 }

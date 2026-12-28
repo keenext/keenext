@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - The entry view and the editor read attachment sizes without decrypting the attachments, which they did on every change of the database, leaving decrypted copies in memory.
 - The CSV export says to import the file into another password manager rather than open it in a spreadsheet program, which may run a value that starts with `=` as a formula. Values stay unchanged, so passwords starting with `=` or `+` import correctly; the threat model lists the case.
 - Development tools: fast-check 5.0.1 for property-based tests.
+- Updated kdbxweb (our fork) to 3.3.0, which brings the decompression limit and two merge fixes: merging the same version twice without saving in between no longer drops the other side's edit from an entry's history, and groups the two sides moved into each other stay where the first merge put them. fflate, which unpacks the data, is updated to 0.8.4.
+- A database that unpacks to more than 256 MiB no longer opens, even if it did before. KDBX 3.1 stores attachments as text inside the content, where they count from a third more up to more than twice their size, so such a file can reach the limit with about 110 MiB of attachments.
 
 ### Fixed
 - Opening the same database twice in quick succession opens one tab, not two of which only the last one could be reached.
@@ -17,11 +19,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - Deleting an entry or group, or emptying the recycle bin, no longer ends in an error when the database was locked while the confirmation was open; nothing is deleted then.
 - Attachments that were added in the editor and then cancelled, or brought in by an import that failed, no longer stay in the database file. An attachment now enters the database when the entry is saved, and saving the database drops attachment data that no entry or history state uses, as KeePassXC does.
 
+### Security
+- Opening, syncing and importing a database unpack at most 256 MiB: the compressed content and all compressed attachments of one file together. A file of a few kilobytes could unpack to gigabytes and crash the tab, and in a shared database every co-editor could save one; a KeePass XML export needs no key at all. Beyond the limit KeeNext says the database is too large. A save that would unpack to more is refused, so the file stays one that opens.
+
 ### Tests
 - Property-based test of merging against KeePassXC: two copies of a database edited at random with the app's own functions (entries and groups created, edited, moved, deleted, history states removed), merged and saved; `keepassxc-cli` has to open the result with the same groups, entries, fields and number of history states (#68). `KEENEXT_PROPERTY_RUNS` sets the number of cases (default 25).
 - Store tests for opening and unlocking a database twice at once, and for an unlock that outlasts its tab.
-- The binary pool takes an attachment only with its entry, deduplicates it with kdbxweb's hash, drops unused data on save, and keeps an attachment the editor added while the database was being saved.
 - The binary pool takes an attachment only with its entry, deduplicates it with kdbxweb's hash, drops unused data on save but keeps the attachments of history states and of entries in the recycle bin (KDBX 3.1 and 4), and brings back an attachment that an open editor still holds after a save dropped it.
+- The decompression limit for databases, XML imports and saves, and the messages that tell a database that is too large from an unsupported one.
 
 ## 0.4.1 – 2026-12-22
 ### Security
