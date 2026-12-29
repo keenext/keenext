@@ -3,6 +3,8 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the versions [Semantic Versioning](https://semver.org/). How a release is made: [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
+### Changed
+- Updated kdbxweb (our fork) to 3.4.0: custom data with an empty value is kept when saving, as KeePass and KeePassXC keep it, instead of dropped; text dates without a time, such as `2024-01-02`, load; and a KeePass XML file with malformed base64 is reported as not a valid database instead of failing with a browser error.
 
 ## 0.4.2 – 2026-12-28
 ### Added
