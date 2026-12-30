@@ -100,6 +100,8 @@ async function submit(): Promise<void> {
 			{ signal, kdfLimits: costlyKdf.value ? kdfLimitsAllowing(costlyKdf.value) : undefined },
 		)
 		password.value = ''
+		// Still shown if the unlock was dropped because locking was asked for meanwhile.
+		busy.value = false
 	} catch (cause) {
 		busy.value = false
 		if (signal.aborted) {

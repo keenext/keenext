@@ -55,15 +55,21 @@ const understood = ref(false)
 const busy = ref(false)
 
 async function download(): Promise<boolean> {
-	const db = props.database.session?.db
-	if (!db) {
+	const session = props.database.session
+	if (!session) {
 		return false
 	}
+	const db = session.db
 	busy.value = true
 	try {
 		const base = props.database.name.replace(/\.kdbx$/i, '')
 		if (format.value === 'xml') {
-			downloadBlob(`${base}.xml`, await exportXml(db), 'application/xml')
+			const xml = await exportXml(db)
+			// Locked while the XML was built: the export would hand out what locking dropped.
+			if (props.database.session !== session) {
+				return false
+			}
+			downloadBlob(`${base}.xml`, xml, 'application/xml')
 		} else {
 			downloadBlob(`${base}.csv`, exportCsv(db), 'text/csv')
 		}

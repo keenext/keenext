@@ -8,7 +8,7 @@ import { createEntry, emptyDraft } from '@/core/entries'
 import { ConflictError } from '@/core/session'
 import { touchRecent } from '@/services/api'
 import { useSettingsStore } from '@/stores/settings'
-import { useVaultStore } from '@/stores/vault'
+import { DatabaseLockedError, useVaultStore } from '@/stores/vault'
 
 /** The file behind the one database these tests open, in place of WebDAV. */
 const file = vi.hoisted(() => ({
@@ -138,6 +138,34 @@ describe('vault store: overlapping calls', () => {
 		expect(touchRecent).toHaveBeenCalledTimes(1)
 	})
 
+	it('lets a lock asked for while the key is derived win over the unlock', async () => {
+		const vault = useVaultStore()
+		await vault.openFile(1)
+		const unlocking = vault.unlock('1', { password: 'test' })
+		expect(await vault.lock('1')).toBe(true)
+		await unlocking
+		expect(vault.isUnlocked('1')).toBe(false)
+		expect(touchRecent).not.toHaveBeenCalled()
+
+		await vault.unlock('1', { password: 'test' })
+		expect(vault.isUnlocked('1')).toBe(true)
+	})
+
+	it('refuses a change meant for a session that was locked since, also after a fresh unlock', async () => {
+		const vault = await unlocked()
+		const before = vault.databases[0]!.session!
+		await vault.lock('1')
+		expect(() => addEntry(vault, 'While locked')).toThrow(DatabaseLockedError)
+
+		await vault.unlock('1', { password: 'test' })
+		const mutation = vi.fn()
+		expect(() => vault.change('1', mutation, before)).toThrow(DatabaseLockedError)
+		expect(mutation).not.toHaveBeenCalled()
+		expect(vault.databases[0]!.dirty).toBe(false)
+		vault.change('1', mutation, vault.databases[0]!.session!)
+		expect(mutation).toHaveBeenCalledOnce()
+	})
+
 	it('reports a locked or closed database as not unlocked', async () => {
 		const vault = await unlocked()
 		expect(vault.isUnlocked('1')).toBe(true)
@@ -194,5 +222,9 @@ describe('vault store: error messages', () => {
 			.toBe('Unpacked, the database would exceed {size} MiB, so the file was left unchanged. To save it, remove large attachments, also from the history of their entries and from the recycle bin.')
 		expect(vault.describeError(new UnreadableSaveError({ cause: new DatabaseOpenError('corrupt', 'x') })))
 			.toBe('The saved version could not be opened again, so the file was left unchanged')
+	})
+
+	it('says that a change was refused because the database was locked', () => {
+		expect(useVaultStore().describeError(new DatabaseLockedError())).toBe('The database was locked, so nothing was changed')
 	})
 })

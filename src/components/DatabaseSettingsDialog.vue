@@ -202,7 +202,8 @@ const keyValid = computed(() => !changeKey.value
 
 /** Resolves to false on failure, which keeps the dialog open with the error shown. */
 async function save(): Promise<boolean> {
-	if (!form.value || busy.value) {
+	const session = props.database.session
+	if (!form.value || busy.value || !session) {
 		return false
 	}
 	busy.value = true
@@ -218,7 +219,7 @@ async function save(): Promise<boolean> {
 			if (credentials) {
 				setCredentials(db, credentials)
 			}
-		})
+		}, session)
 		if (!(await vault.save(props.database.id))) {
 			return false
 		}

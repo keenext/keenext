@@ -51,6 +51,24 @@ test('lists weak and expired entries in the health check', async ({ page }) => {
 	await expect(page.locator('.entry-details h2')).toHaveText('Hausbank')
 })
 
+test('closes the health check when the database locks, and does not reopen it on unlocking', async ({ page }) => {
+	const name = seedDatabase('keepassxc-password.kdbx', `e2e-report-lock-${Date.now()}.kdbx`)
+	await openInFiles(page, name)
+	await unlock(page)
+	await navigationActions(page, name)
+	await page.getByRole('menuitem', { name: 'Health check' }).click()
+	const report = page.getByRole('dialog', { name: 'Database health check' })
+	await expect(report.getByText('Hausbank')).toBeVisible()
+
+	await page.keyboard.press('ControlOrMeta+l')
+	await expect(report).toBeHidden()
+	await expect(page.getByLabel('Password', { exact: true })).toBeVisible()
+
+	await unlock(page)
+	await expect(page.locator('.entry-list')).toBeVisible()
+	await expect(report).toBeHidden()
+})
+
 test('moves an entry by dragging it onto a group', async ({ page }) => {
 	const name = seedDatabase('keepassxc-password.kdbx', `e2e-drag-${Date.now()}.kdbx`)
 	await openInFiles(page, name)

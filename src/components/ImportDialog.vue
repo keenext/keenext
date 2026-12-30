@@ -160,7 +160,8 @@ async function chooseLocal(event: Event): Promise<void> {
 
 /** Resolves to false on failure, which keeps the dialog open with the error shown. */
 async function run(): Promise<boolean> {
-	if (!source.value || !format.value) {
+	const session = props.database.session
+	if (!source.value || !format.value || !session) {
 		return false
 	}
 	busy.value = true
@@ -187,7 +188,7 @@ async function run(): Promise<boolean> {
 				? importDatabase(db, target, name, other)
 				: json ? importJson(db, target, name, json) : importCsv(db, target, name, text)
 			return { result, raisedVersion: !raisedBefore && raisedOnSave(db) ? kdbxVersion(db) : null }
-		})
+		}, session)
 		void vault.selectAsking(props.database.id, { group: result.group.uuid.id, entry: null })
 		showSuccess(result.merged
 			? t('keenext', 'Merged {name} into this database', { name: source.value.name })

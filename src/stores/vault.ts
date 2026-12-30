@@ -42,7 +42,17 @@ export interface UnlockInput extends CredentialsInput {
 
 const AUTOSAVE_DELAY = 1500
 
+/** From `change` on a database that is locked, or no longer holds the session the caller started with. */
+export class DatabaseLockedError extends Error {
+	constructor() {
+		super('Database is locked')
+	}
+}
+
 function describeError(error: unknown): string {
+	if (error instanceof DatabaseLockedError) {
+		return t('keenext', 'The database was locked, so nothing was changed')
+	}
 	if (error instanceof DatabaseOpenError) {
 		switch (error.reason) {
 			case 'invalid-key': return t('keenext', 'Wrong password or key file')
@@ -76,6 +86,8 @@ export const useVaultStore = defineStore('vault', () => {
 	const activeId = ref<string | null>(null)
 	const recent = ref<RecentFile[]>([])
 	const autosaveTimers = new Map<string, ReturnType<typeof setTimeout>>()
+	/** Lock requests per database, counted so that an unlock can tell one came in while it derived the key. */
+	const lockRequests = new Map<string, number>()
 
 	const active = computed(() => databases.value.find((database) => database.id === activeId.value) ?? null)
 	const anyDirty = computed(() => databases.value.some((database) => database.dirty))
@@ -162,9 +174,10 @@ export const useVaultStore = defineStore('vault', () => {
 	async function unlock(id: string, input: UnlockInput, options: OpenOptions = {}): Promise<void> {
 		const database = find(id)
 		const storage = new NextcloudFileStorage(database.fileId, database.path)
+		const locksBefore = lockRequests.get(id) ?? 0
 		const session = await DatabaseSession.open(storage, createCredentials(input), options)
-		if (!databases.value.includes(database) || database.session) {
-			// Closed, or unlocked by another call, while the key was derived.
+		if (!databases.value.includes(database) || database.session || (lockRequests.get(id) ?? 0) !== locksBefore) {
+			// Closed, unlocked by another call, or asked to lock (Ctrl+L, tab hidden) while the key was derived.
 			return
 		}
 		database.session = markRaw(session)
@@ -205,6 +218,7 @@ export const useVaultStore = defineStore('vault', () => {
 	 */
 	async function lock(id: string): Promise<boolean> {
 		const database = find(id)
+		lockRequests.set(id, (lockRequests.get(id) ?? 0) + 1)
 		const session = database.session
 		if (!session) {
 			return true
@@ -285,12 +299,14 @@ export const useVaultStore = defineStore('vault', () => {
 
 	/**
 	 * The only way views modify a database: runs `mutation`, records the change
-	 * and schedules autosave.
+	 * and schedules autosave. A caller that awaited something since it read the
+	 * database passes the session it read, so that a lock and a fresh unlock in
+	 * between do not get the change.
 	 */
-	function change<T>(id: string, mutation: (db: Kdbx) => T): T {
+	function change<T>(id: string, mutation: (db: Kdbx) => T, session?: DatabaseSession): T {
 		const database = find(id)
-		if (!database.session) {
-			throw new Error('Database is locked')
+		if (!database.session || (session && database.session !== session)) {
+			throw new DatabaseLockedError()
 		}
 		const result = mutation(database.session.db)
 		database.session.markChanged()
