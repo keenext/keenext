@@ -7,6 +7,7 @@ import { createCredentials, DatabaseOpenError, openDatabase, saveDatabase, Unrea
 import { createEntry, emptyDraft } from '@/core/entries'
 import { ConflictError } from '@/core/session'
 import { touchRecent } from '@/services/api'
+import { createFile } from '@/services/webdav'
 import { useSettingsStore } from '@/stores/settings'
 import { DatabaseLockedError, useVaultStore } from '@/stores/vault'
 
@@ -149,6 +150,43 @@ describe('vault store: overlapping calls', () => {
 
 		await vault.unlock('1', { password: 'test' })
 		expect(vault.isUnlocked('1')).toBe(true)
+	})
+
+	it('lets a lock asked for while the key file is loaded win over the unlock', async () => {
+		const vault = useVaultStore()
+		await vault.openFile(1)
+		await vault.unlock('1', async () => {
+			await vault.lockAll()
+			return { password: 'test' }
+		})
+		expect(vault.isUnlocked('1')).toBe(false)
+	})
+
+	it('locks open databases when idle, but does not drop an unlock under way', async () => {
+		const vault = useVaultStore()
+		await vault.openFile(1)
+		const unlocking = vault.unlock('1', { password: 'test' })
+		await vault.lockIdle()
+		await unlocking
+		expect(vault.isUnlocked('1')).toBe(true)
+
+		await vault.lockIdle()
+		expect(vault.isUnlocked('1')).toBe(false)
+	})
+
+	it('adds a new database locked if locking was asked for while it was created', async () => {
+		const vault = useVaultStore()
+		vi.mocked(createFile).mockResolvedValue({ etag: 'v0', fileId: 2 })
+		const options = { directory: '/', name: 'New', credentials: { password: 'test' } }
+		const creating = vault.create(options)
+		await vault.lockAll()
+		await creating
+		expect(vault.activeId).toBe('2')
+		expect(vault.isUnlocked('2')).toBe(false)
+
+		vi.mocked(createFile).mockResolvedValue({ etag: 'v0', fileId: 3 })
+		await vault.create(options)
+		expect(vault.isUnlocked('3')).toBe(true)
 	})
 
 	it('refuses a change meant for a session that was locked since, also after a fresh unlock', async () => {

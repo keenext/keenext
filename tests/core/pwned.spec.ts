@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { newDatabase } from '../helpers/databases.ts'
 import { createEntry, emptyDraft, getField } from '@/core/entries'
 import { checkPwned } from '@/core/pwned'
@@ -47,7 +47,21 @@ describe('checkPwned', () => {
 			await new Promise((resolve) => setTimeout(resolve, 5))
 			running--
 			return ''
-		}, 3)
+		}, { concurrency: 3 })
 		expect(peak).toBeLessThanOrEqual(3)
+	})
+
+	it('sends no further requests once aborted', async () => {
+		const db = newDatabase()
+		for (let i = 0; i < 20; i++) {
+			createEntry(db, db.getDefaultGroup(), { ...emptyDraft(), title: `e${i}`, password: `password-${i}` })
+		}
+		const controller = new AbortController()
+		const fetchRange = vi.fn(async () => {
+			controller.abort()
+			return ''
+		})
+		await expect(checkPwned(db, fetchRange, { concurrency: 1, signal: controller.signal })).rejects.toThrow()
+		expect(fetchRange).toHaveBeenCalledOnce()
 	})
 })

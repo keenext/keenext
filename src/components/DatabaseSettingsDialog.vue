@@ -124,7 +124,7 @@ import { applyDatabaseSettings, DEFAULT_KDF, getDatabaseSettings, prepareCredent
 import { t } from '@/l10n'
 import { createWorkerArgon2 } from '@/services/argon2Worker'
 import { resolveKeyFile } from '@/services/keyFile'
-import { useVaultStore } from '@/stores/vault'
+import { DatabaseLockedError, useVaultStore } from '@/stores/vault'
 
 const props = defineProps<{
 	database: OpenDatabase
@@ -208,6 +208,7 @@ async function save(): Promise<boolean> {
 	}
 	busy.value = true
 	error.value = ''
+	let changed = false
 	try {
 		const settings: DatabaseSettings = JSON.parse(JSON.stringify(form.value))
 		const key = changeKey.value ? await resolveKeyFile(newKeyFile.value) : undefined
@@ -220,6 +221,7 @@ async function save(): Promise<boolean> {
 				setCredentials(db, credentials)
 			}
 		}, session)
+		changed = true
 		if (!(await vault.save(props.database.id))) {
 			return false
 		}
@@ -229,7 +231,12 @@ async function save(): Promise<boolean> {
 		emit('close')
 		return true
 	} catch (cause) {
-		error.value = vault.describeError(cause)
+		if (!changed && props.database.session !== session) {
+			// Locking closed this dialog, so the error has to show outside it.
+			showError(vault.describeError(new DatabaseLockedError()))
+		} else {
+			error.value = vault.describeError(cause)
+		}
 		return false
 	} finally {
 		busy.value = false

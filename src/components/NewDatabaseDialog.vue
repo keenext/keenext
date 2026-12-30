@@ -85,11 +85,10 @@ async function submit(): Promise<boolean> {
 	busy.value = true
 	error.value = ''
 	try {
-		const key = await resolveKeyFile(keyFile.value)
 		await vault.create({
 			directory: folder.value,
 			name: name.value.trim(),
-			credentials: { password: password.value === '' ? undefined : password.value, ...key },
+			credentials: async () => ({ password: password.value === '' ? undefined : password.value, ...(await resolveKeyFile(keyFile.value)) }),
 		})
 		emit('close')
 		return true

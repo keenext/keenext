@@ -62,7 +62,7 @@ import type { KeyFileChoice } from '@/services/keyFile'
 import type { OpenDatabase } from '@/stores/vault'
 
 import { mdiClose, mdiCloudOutline, mdiFileImportOutline, mdiUpload } from '@mdi/js'
-import { showSuccess, showWarning } from '@nextcloud/dialogs'
+import { showError, showSuccess, showWarning } from '@nextcloud/dialogs'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
@@ -80,7 +80,7 @@ import { n, t } from '@/l10n'
 import { pickImportFile } from '@/services/filePicker'
 import { resolveKeyFile } from '@/services/keyFile'
 import { downloadFileById } from '@/services/webdav'
-import { useVaultStore } from '@/stores/vault'
+import { DatabaseLockedError, useVaultStore } from '@/stores/vault'
 
 const props = defineProps<{
 	database: OpenDatabase
@@ -199,7 +199,10 @@ async function run(): Promise<boolean> {
 		emit('close')
 		return true
 	} catch (cause) {
-		if (cause instanceof CostlyKdfError) {
+		if (props.database.session !== session) {
+			// Locking closed this dialog, so the error has to show outside it.
+			showError(vault.describeError(new DatabaseLockedError()))
+		} else if (cause instanceof CostlyKdfError) {
 			costlyKdf.value = cause.kdf
 		} else if (!signal.aborted) {
 			error.value = vault.describeError(cause)

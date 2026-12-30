@@ -40,6 +40,12 @@ export interface UnlockInput extends CredentialsInput {
 	keyFileId?: number
 }
 
+/**
+ * Credentials, or a function that loads them (a key file from Nextcloud). Loading inside
+ * the store lets a lock asked for meanwhile count.
+ */
+export type UnlockInputSource = UnlockInput | (() => Promise<UnlockInput>)
+
 const AUTOSAVE_DELAY = 1500
 
 /** From `change` on a database that is locked, or no longer holds the session the caller started with. */
@@ -88,6 +94,8 @@ export const useVaultStore = defineStore('vault', () => {
 	const autosaveTimers = new Map<string, ReturnType<typeof setTimeout>>()
 	/** Lock requests per database, counted so that an unlock can tell one came in while it derived the key. */
 	const lockRequests = new Map<string, number>()
+	/** `lockAll` calls, for a database being created, which has no id to count under yet. */
+	let lockAllRequests = 0
 
 	const active = computed(() => databases.value.find((database) => database.id === activeId.value) ?? null)
 	const anyDirty = computed(() => databases.value.some((database) => database.dirty))
@@ -171,13 +179,14 @@ export const useVaultStore = defineStore('vault', () => {
 		activeId.value = id
 	}
 
-	async function unlock(id: string, input: UnlockInput, options: OpenOptions = {}): Promise<void> {
+	async function unlock(id: string, source: UnlockInputSource, options: OpenOptions = {}): Promise<void> {
 		const database = find(id)
 		const storage = new NextcloudFileStorage(database.fileId, database.path)
 		const locksBefore = lockRequests.get(id) ?? 0
+		const input = typeof source === 'function' ? await source() : source
 		const session = await DatabaseSession.open(storage, createCredentials(input), options)
 		if (!databases.value.includes(database) || database.session || (lockRequests.get(id) ?? 0) !== locksBefore) {
-			// Closed, unlocked by another call, or asked to lock (Ctrl+L, tab hidden) while the key was derived.
+			// Closed, unlocked by another call, or asked to lock (Ctrl+L, tab hidden) since.
 			return
 		}
 		database.session = markRaw(session)
@@ -243,8 +252,15 @@ export const useVaultStore = defineStore('vault', () => {
 		return true
 	}
 
+	/** On request (Ctrl+L, tab hidden): also drops an unlock under way, and locks a database being created. */
 	async function lockAll(): Promise<void> {
+		lockAllRequests++
 		await Promise.all(databases.value.map((database) => lock(database.id)))
+	}
+
+	/** For the idle timer: leaves an unlock under way alone, as its key derivation may outlast the idle limit. */
+	async function lockIdle(): Promise<void> {
+		await Promise.all(databases.value.filter((database) => database.session).map((database) => lock(database.id)))
 	}
 
 	async function close(id: string): Promise<boolean> {
@@ -372,11 +388,13 @@ export const useVaultStore = defineStore('vault', () => {
 		await Promise.all(databases.value.filter((database) => database.session).map((database) => sync(database.id)))
 	}
 
-	async function create(options: { directory: string, name: string, credentials: UnlockInput }): Promise<void> {
+	async function create(options: { directory: string, name: string, credentials: UnlockInputSource }): Promise<void> {
+		const locksBefore = lockAllRequests
+		const credentials = typeof options.credentials === 'function' ? await options.credentials() : options.credentials
 		const fileName = options.name.endsWith('.kdbx') ? options.name : `${options.name}.kdbx`
 		const title = fileName.replace(/\.kdbx$/, '')
 		const path = `${options.directory.replace(/\/$/, '')}/${fileName}`
-		const db = createDatabase(title, createCredentials(options.credentials))
+		const db = createDatabase(title, createCredentials(credentials))
 		const { etag, fileId } = await createFile(path, await saveDatabase(db))
 		const info = await getFileInfo(fileId)
 
@@ -388,7 +406,7 @@ export const useVaultStore = defineStore('vault', () => {
 			name: info.name,
 			path: info.path,
 			writable: info.writable,
-			session: markRaw(session),
+			session: lockAllRequests === locksBefore ? markRaw(session) : null,
 			revision: session.revision,
 			dirty: false,
 			saving: false,
@@ -399,7 +417,7 @@ export const useVaultStore = defineStore('vault', () => {
 		})
 		activeId.value = id
 		const { settings } = useSettingsStore()
-		recent.value = await touchRecent(fileId, settings.rememberKeyFile ? (options.credentials.keyFileId ?? null) : null)
+		recent.value = await touchRecent(fileId, settings.rememberKeyFile ? (credentials.keyFileId ?? null) : null)
 	}
 
 	return {
@@ -416,6 +434,7 @@ export const useVaultStore = defineStore('vault', () => {
 		keyChanged,
 		lock,
 		lockAll,
+		lockIdle,
 		close,
 		select,
 		selectAsking,
