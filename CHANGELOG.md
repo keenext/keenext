@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 ### Changed
 - Updated kdbxweb (our fork) to 3.4.0: custom data with an empty value is kept when saving, as KeePass and KeePassXC keep it, instead of dropped; text dates without a time, such as `2024-01-02`, load; and a KeePass XML file with malformed base64 is reported as not a valid database instead of failing with a browser error.
 
+### Fixed
+- An import or a change of database settings that was still running when the database was locked is dropped, also if the database was unlocked again before it finished; it went into the new session without notice. A change refused this way says that the database was locked, instead of the untranslated "Database is locked".
+- The unlock form no longer keeps spinning when an unlock is dropped.
+
+### Security
+- Locking closes the database's health check, import, export and database settings dialogs. The health check kept showing the titles and paths of weak, reused or breached entries after the lock, and an XML export that was still being built was downloaded after it.
+- A lock asked for while a database is being unlocked or created (Ctrl+L, locking when the tab is hidden) wins: the database stays locked when its key file is loaded and the key derivation finishes. The unlock used to override it. The idle timer leaves an unlock under way alone.
+- Closing the health check, also by locking, stops a running Have I Been Pwned check. It went on sending hash prefixes until all passwords were looked up.
+
+### Tests
+- Store tests for a lock during an unlock, while its key file loads and during the creation of a database, for the idle timer during an unlock, and for a change meant for a session that was locked since; an end-to-end test that locking closes the health check and unlocking does not bring it back (#101); a test that an aborted breach check sends no further requests.
+
 ## 0.4.2 – 2026-12-28
 ### Added
 - A threat model: what KeeNext protects against crafted files, co-editors, websites reached by the favicon download, cross-site scripting, the server operator and stolen sessions, and where that protection ends: [docs/threat-model.md](docs/threat-model.md) (#67).

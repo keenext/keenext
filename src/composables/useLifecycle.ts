@@ -56,7 +56,7 @@ export function useLifecycle(): void {
 			const minutes = settingsStore.settings.lockAfterMinutes
 			if (minutes > 0 && Date.now() - lastActivity > minutes * 60_000) {
 				lastActivity = Date.now()
-				void vault.lockAll()
+				void vault.lockIdle()
 			}
 		}, 10_000)
 		restartSyncTimer()

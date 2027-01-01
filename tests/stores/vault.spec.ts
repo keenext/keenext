@@ -7,8 +7,9 @@ import { createCredentials, DatabaseOpenError, openDatabase, saveDatabase, Unrea
 import { createEntry, emptyDraft } from '@/core/entries'
 import { ConflictError } from '@/core/session'
 import { touchRecent } from '@/services/api'
+import { createFile } from '@/services/webdav'
 import { useSettingsStore } from '@/stores/settings'
-import { useVaultStore } from '@/stores/vault'
+import { DatabaseLockedError, useVaultStore } from '@/stores/vault'
 
 /** The file behind the one database these tests open, in place of WebDAV. */
 const file = vi.hoisted(() => ({
@@ -138,6 +139,71 @@ describe('vault store: overlapping calls', () => {
 		expect(touchRecent).toHaveBeenCalledTimes(1)
 	})
 
+	it('lets a lock asked for while the key is derived win over the unlock', async () => {
+		const vault = useVaultStore()
+		await vault.openFile(1)
+		const unlocking = vault.unlock('1', { password: 'test' })
+		expect(await vault.lock('1')).toBe(true)
+		await unlocking
+		expect(vault.isUnlocked('1')).toBe(false)
+		expect(touchRecent).not.toHaveBeenCalled()
+
+		await vault.unlock('1', { password: 'test' })
+		expect(vault.isUnlocked('1')).toBe(true)
+	})
+
+	it('lets a lock asked for while the key file is loaded win over the unlock', async () => {
+		const vault = useVaultStore()
+		await vault.openFile(1)
+		await vault.unlock('1', async () => {
+			await vault.lockAll()
+			return { password: 'test' }
+		})
+		expect(vault.isUnlocked('1')).toBe(false)
+	})
+
+	it('locks open databases when idle, but does not drop an unlock under way', async () => {
+		const vault = useVaultStore()
+		await vault.openFile(1)
+		const unlocking = vault.unlock('1', { password: 'test' })
+		await vault.lockIdle()
+		await unlocking
+		expect(vault.isUnlocked('1')).toBe(true)
+
+		await vault.lockIdle()
+		expect(vault.isUnlocked('1')).toBe(false)
+	})
+
+	it('adds a new database locked if locking was asked for while it was created', async () => {
+		const vault = useVaultStore()
+		vi.mocked(createFile).mockResolvedValue({ etag: 'v0', fileId: 2 })
+		const options = { directory: '/', name: 'New', credentials: { password: 'test' } }
+		const creating = vault.create(options)
+		await vault.lockAll()
+		await creating
+		expect(vault.activeId).toBe('2')
+		expect(vault.isUnlocked('2')).toBe(false)
+
+		vi.mocked(createFile).mockResolvedValue({ etag: 'v0', fileId: 3 })
+		await vault.create(options)
+		expect(vault.isUnlocked('3')).toBe(true)
+	})
+
+	it('refuses a change meant for a session that was locked since, also after a fresh unlock', async () => {
+		const vault = await unlocked()
+		const before = vault.databases[0]!.session!
+		await vault.lock('1')
+		expect(() => addEntry(vault, 'While locked')).toThrow(DatabaseLockedError)
+
+		await vault.unlock('1', { password: 'test' })
+		const mutation = vi.fn()
+		expect(() => vault.change('1', mutation, before)).toThrow(DatabaseLockedError)
+		expect(mutation).not.toHaveBeenCalled()
+		expect(vault.databases[0]!.dirty).toBe(false)
+		vault.change('1', mutation, vault.databases[0]!.session!)
+		expect(mutation).toHaveBeenCalledOnce()
+	})
+
 	it('reports a locked or closed database as not unlocked', async () => {
 		const vault = await unlocked()
 		expect(vault.isUnlocked('1')).toBe(true)
@@ -194,5 +260,9 @@ describe('vault store: error messages', () => {
 			.toBe('Unpacked, the database would exceed {size} MiB, so the file was left unchanged. To save it, remove large attachments, also from the history of their entries and from the recycle bin.')
 		expect(vault.describeError(new UnreadableSaveError({ cause: new DatabaseOpenError('corrupt', 'x') })))
 			.toBe('The saved version could not be opened again, so the file was left unchanged')
+	})
+
+	it('says that a change was refused because the database was locked', () => {
+		expect(useVaultStore().describeError(new DatabaseLockedError())).toBe('The database was locked, so nothing was changed')
 	})
 })

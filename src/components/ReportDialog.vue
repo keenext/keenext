@@ -54,7 +54,7 @@ import type { HealthIssue } from '@/core/reports'
 import type { OpenDatabase } from '@/stores/vault'
 
 import { mdiCloudSearchOutline, mdiShieldCheckOutline } from '@mdi/js'
-import { computed, ref, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
@@ -85,6 +85,9 @@ const view = useDatabaseView(() => props.database)
 const breaches = shallowRef<PwnedResult[] | null>(null)
 const checking = ref(false)
 const breachError = ref('')
+const controller = new AbortController()
+// Closing the dialog, as locking does, stops a check that is still running.
+onBeforeUnmount(() => controller.abort())
 
 async function checkOnline(): Promise<void> {
 	const db = view.value?.db
@@ -94,7 +97,7 @@ async function checkOnline(): Promise<void> {
 	checking.value = true
 	breachError.value = ''
 	try {
-		breaches.value = await checkPwned(db, fetchPwnedRange)
+		breaches.value = await checkPwned(db, fetchPwnedRange, { signal: controller.signal })
 	} catch (cause) {
 		breachError.value = t('keenext', 'The check failed: {error}', { error: cause instanceof Error ? cause.message : String(cause) })
 	} finally {

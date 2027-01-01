@@ -4,7 +4,7 @@ import { excludedFromReports, getField, isInRecycleBin, StandardField } from './
 import { hasPlaceholders } from './placeholders.ts'
 
 /** Returns the body of `GET /range/{prefix}` of the Pwned Passwords API ("SUFFIX:COUNT" lines). */
-export type RangeFetcher = (prefix: string) => Promise<string>
+export type RangeFetcher = (prefix: string, signal?: AbortSignal) => Promise<string>
 
 export interface PwnedResult {
 	entry: KdbxEntry
@@ -33,8 +33,9 @@ function countInRange(range: string, suffix: string): number {
  * first five hex characters of each SHA-1 hash are sent, one request per
  * distinct prefix, at most `concurrency` at a time. Same skips as the health
  * check: recycle bin, empty passwords, references, QualityCheck off.
+ * Aborting `signal` sends no further request and rejects with its reason.
  */
-export async function checkPwned(db: Kdbx, fetchRange: RangeFetcher, concurrency = 4): Promise<PwnedResult[]> {
+export async function checkPwned(db: Kdbx, fetchRange: RangeFetcher, { concurrency = 4, signal }: { concurrency?: number, signal?: AbortSignal } = {}): Promise<PwnedResult[]> {
 	const byHash = new Map<string, KdbxEntry[]>()
 	for (const entry of db.getDefaultGroup().allEntries()) {
 		const password = getField(entry, StandardField.Password)
@@ -42,6 +43,7 @@ export async function checkPwned(db: Kdbx, fetchRange: RangeFetcher, concurrency
 			continue
 		}
 		const hash = await sha1Hex(password)
+		signal?.throwIfAborted()
 		byHash.set(hash, [...(byHash.get(hash) ?? []), entry])
 	}
 
@@ -51,7 +53,8 @@ export async function checkPwned(db: Kdbx, fetchRange: RangeFetcher, concurrency
 	await Promise.all(Array.from({ length: Math.min(concurrency, prefixes.length) }, async () => {
 		while (next < prefixes.length) {
 			const prefix = prefixes[next++]!
-			ranges.set(prefix, await fetchRange(prefix))
+			ranges.set(prefix, await fetchRange(prefix, signal))
+			signal?.throwIfAborted()
 		}
 	}))
 

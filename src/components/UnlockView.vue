@@ -93,13 +93,14 @@ async function submit(): Promise<void> {
 	controller = new AbortController()
 	const { signal } = controller
 	try {
-		const key = await resolveKeyFile(keyFile.value)
 		await vault.unlock(
 			props.database.id,
-			{ password: password.value === '' && keyFile.value ? undefined : password.value, ...key },
+			async () => ({ password: password.value === '' && keyFile.value ? undefined : password.value, ...(await resolveKeyFile(keyFile.value)) }),
 			{ signal, kdfLimits: costlyKdf.value ? kdfLimitsAllowing(costlyKdf.value) : undefined },
 		)
 		password.value = ''
+		// Still shown if the unlock was dropped because locking was asked for meanwhile.
+		busy.value = false
 	} catch (cause) {
 		busy.value = false
 		if (signal.aborted) {

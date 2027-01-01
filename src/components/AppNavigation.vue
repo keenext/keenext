@@ -117,7 +117,7 @@ import type { KdbxGroup } from 'kdbxweb'
 import type { OpenDatabase } from '@/stores/vault'
 
 import { mdiClose, mdiCog, mdiContentSave, mdiDatabaseExportOutline, mdiDatabaseImportOutline, mdiFolderOpenOutline, mdiLock, mdiPlus, mdiShieldCheckOutline, mdiShieldKeyOutline } from '@mdi/js'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcAppNavigation from '@nextcloud/vue/components/NcAppNavigation'
 import NcAppNavigationCaption from '@nextcloud/vue/components/NcAppNavigationCaption'
@@ -145,6 +145,15 @@ const databaseSettings = ref<string | null>(null)
 const report = ref<string | null>(null)
 const importInto = ref<string | null>(null)
 const exportFrom = ref<string | null>(null)
+
+// Locking or closing a database closes its dialogs: they show its contents and act on its session.
+watch(() => vault.databases.map((database) => database.session), () => {
+	for (const dialog of [databaseSettings, report, importInto, exportFrom]) {
+		if (dialog.value !== null && !vault.isUnlocked(dialog.value)) {
+			dialog.value = null
+		}
+	}
+})
 
 async function selectDatabase(id: string): Promise<void> {
 	if (id !== vault.activeId && !(await vault.confirmDiscardEdits())) {

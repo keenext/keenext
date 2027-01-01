@@ -274,6 +274,7 @@ OC.L10N.register(
 		"The import holds values only KDBX 4.1 stores, such as group tags, so this KDBX {version} database is saved as KDBX 4.1. Apps that only read older versions cannot open it then.": "Der Import enthält Werte, die nur KDBX 4.1 speichert, etwa Schlagwörter an Gruppen. Deshalb wird diese KDBX-{version}-Datenbank als KDBX 4.1 gespeichert. Apps, die nur ältere Versionen lesen, können sie danach nicht mehr öffnen.",
 		"The key file {name} was downloaded to this device. Keep it outside Nextcloud and keep a copy: without it the database cannot be opened.": "Die Schlüsseldatei {name} wurde auf dieses Gerät heruntergeladen. Bewahren Sie sie außerhalb von Nextcloud auf und legen Sie eine Kopie an: Ohne sie lässt sich die Datenbank nicht öffnen.",
 		"The measurement failed: {error}": "Die Messung ist fehlgeschlagen: {error}",
+		"The database was locked, so nothing was changed": "Die Datenbank wurde gesperrt, deshalb wurde nichts geändert",
 		"The saved version could not be opened again, so the file was left unchanged": "Die gespeicherte Version ließ sich nicht wieder öffnen, deshalb bleibt die Datei unverändert",
 		"The server did not answer in time": "Der Server hat nicht rechtzeitig geantwortet",
 		"There is not enough storage space left on the server": "Auf dem Server ist nicht mehr genug Speicherplatz frei",

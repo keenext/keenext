@@ -109,7 +109,7 @@ Someone obtains a user's Nextcloud session (stolen cookie, an app password, a de
 
 Protected by:
 - A Nextcloud session gives the encrypted files and the metadata, not their contents: every database still needs its master key.
-- Databases lock after 15 minutes without input (`lockAfterMinutes`, 0 to 1440), and on request (Ctrl+L, lock button). Locking saves pending changes, drops the decrypted database and clears a copied secret from the clipboard. Locking when the tab is hidden is available (`lockOnHide`), off by default.
+- Databases lock after 15 minutes without input (`lockAfterMinutes`, 0 to 1440), and on request (Ctrl+L, lock button). Locking saves pending changes, drops the decrypted database, closes the dialogs that show or change it, and clears a copied secret from the clipboard. A lock asked for while a database is unlocked or created wins over it; the idle timer does not interrupt an unlock. Locking when the tab is hidden is available (`lockOnHide`), off by default.
 - A copied secret is cleared from the clipboard after 20 seconds (`clipboardClearSeconds`).
 - Nothing from a database is written to browser storage. `localStorage` holds only the entry list's sorting and the generator's options.
 
